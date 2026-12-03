@@ -11,7 +11,7 @@
 </head>
 <body>
 <main>
-<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.6</small></header>
+<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.7</small></header>
 <section>
 <label>派工日期<input type="date" id="date"></label>
 <div class="panel"><small id="prevTitle"></small><div class="total" id="topPrev"></div><small>今日結餘</small><div class="balance" id="topBalance"></div></div>
@@ -58,7 +58,7 @@ function priorDate(d){return Object.keys(records).filter(x=>x<d).sort().pop()}
 function status(t,error=false){set('status',t);$('status').style.color=error?'#ffad86':'#8ddb9c'}
 function countOT(j){return [true,'true','1'].includes(j.countOvertime)}
 function locCount(j){return pos(j.placeCount)+pos(j.placeCount2)}
-function locText(p,n){return clean(p)?clean(p)+(pos(n)?fmt(pos(n))+'工':''):''}
+function locText(p,n){return clean(p)?clean(p)+(pos(n)?'×'+fmt(pos(n)):''):''}
 function calc(j){
 let regular=0,wage=0;
 for(let i=0;i<3;i++){let n=pos(j['n'+i]);regular+=n;wage+=n*pos(j['p'+i]??prices[i])}
