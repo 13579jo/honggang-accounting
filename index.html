@@ -3,135 +3,104 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111">
 <title>宏綱團隊｜每日派工收支統計表</title>
 
 <style>
 *{box-sizing:border-box}
 body{
-  margin:0;
-  background:#111;
-  color:#eee;
-  font-family:Arial,"Microsoft JhengHei",sans-serif;
+margin:0;
+background:#111;
+color:#eee;
+font-family:Arial,"Microsoft JhengHei",sans-serif;
 }
-main{
-  max-width:700px;
-  margin:auto;
-  padding:14px;
-}
-header{
-  text-align:center;
-  padding:24px 0;
-}
+main{max-width:700px;margin:auto;padding:14px}
+header{text-align:center;padding:25px 0}
 h1{
-  color:#dfbd76;
-  margin:0;
-  font-size:32px;
-  letter-spacing:5px;
+color:#dfbd76;
+font-size:32px;
+letter-spacing:5px;
+margin:0;
 }
-header p{
-  letter-spacing:2px;
-}
-h2{
-  font-size:19px;
-  color:#dfbd76;
-  margin-top:0;
-}
+header p{letter-spacing:2px}
+h2{font-size:19px;color:#dfbd76;margin-top:0}
 section,.job{
-  background:#222;
-  border:1px solid #444;
-  border-radius:14px;
-  padding:15px;
-  margin-bottom:14px;
+background:#222;
+border:1px solid #444;
+border-radius:14px;
+padding:15px;
+margin-bottom:14px;
 }
 label{
-  display:block;
-  font-size:14px;
-  color:#ccc;
-  margin:10px 0;
+display:block;
+font-size:14px;
+color:#ccc;
+margin:10px 0;
 }
 input,select,textarea{
-  width:100%;
-  padding:12px;
-  background:#333;
-  color:#fff;
-  border:1px solid #555;
-  border-radius:8px;
-  font-size:16px;
-  color-scheme:dark;
+width:100%;
+padding:12px;
+background:#333;
+color:#fff;
+border:1px solid #555;
+border-radius:8px;
+font-size:16px;
+color-scheme:dark;
 }
+input[type="checkbox"]{
+width:20px;
+height:20px;
+accent-color:#dfbd76;
+}
+.check{display:flex;align-items:center;gap:8px}
 .grid{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:10px;
+display:grid;
+grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+gap:10px;
 }
 button{
-  width:100%;
-  border:0;
-  border-radius:9px;
-  padding:13px;
-  font-size:16px;
-  font-weight:bold;
-  cursor:pointer;
-  background:#dfbd76;
-  color:#111;
-  margin:6px 0;
+width:100%;
+border:0;
+border-radius:9px;
+padding:14px;
+font-size:16px;
+font-weight:bold;
+background:#dfbd76;
+color:#111;
+margin:6px 0;
+cursor:pointer;
 }
-.green{
-  background:#06c755;
-  color:white;
-}
-.red{
-  background:#613333;
-  color:white;
-}
-.gray{
-  background:#444;
-  color:white;
-}
+.green{background:#06c755;color:white}
+.gray{background:#444;color:white}
+.red{background:#613333;color:white}
 .total{
-  font-size:23px;
-  font-weight:bold;
-  color:#dfbd76;
-  margin:12px 0;
-  overflow-wrap:anywhere;
+color:#dfbd76;
+font-size:24px;
+font-weight:bold;
+margin:12px 0;
+overflow-wrap:anywhere;
 }
 .balance{
-  font-size:30px;
-  font-weight:bold;
-  color:#77e6a0;
-  margin:12px 0;
-  overflow-wrap:anywhere;
+color:#77e6a0;
+font-size:30px;
+font-weight:bold;
+margin:12px 0;
+overflow-wrap:anywhere;
 }
 .negative{color:#ff8585}
-textarea{
-  min-height:480px;
-  line-height:1.7;
-  resize:vertical;
-}
-small{
-  color:#aaa;
-  line-height:1.6;
-}
 .summary{
-  background:#181818;
-  border:1px solid #776039;
-  border-radius:12px;
-  padding:15px;
-  margin-top:12px;
+background:#181818;
+border:1px solid #776039;
+border-radius:12px;
+padding:15px;
+margin-top:12px;
 }
-.status{
-  text-align:center;
-  color:#8ddb9c;
-  font-size:13px;
-  padding:8px 0;
-}
+textarea{min-height:500px;line-height:1.7;resize:vertical}
+small{color:#aaa;line-height:1.6}
+.status{text-align:center;font-size:13px;color:#8ddb9c;padding:10px 0}
 .warning{color:#ffad86}
-.version{
-  color:#aaa;
-  font-size:12px;
-}
+.version{font-size:12px;color:#aaa}
 </style>
 </head>
 
@@ -139,1082 +108,1142 @@ small{
 <main>
 
 <header>
-  <h1>宏綱團隊</h1>
-  <p>每日派工收支統計表</p>
-  <div class="version">VERSION 2.0</div>
+<h1>宏綱團隊</h1>
+<p>每日派工收支統計表</p>
+<div class="version">VERSION 2.2</div>
 </header>
 
 <section>
-  <label>派工日期</label>
-  <input type="date" id="date">
+<label>派工日期</label>
+<input type="date" id="date">
 
-  <div class="summary">
-    <small id="previousTitle">前次結餘</small>
-    <div class="total" id="topPrevious">0 元</div>
-
-    <small>今日結餘</small>
-    <div class="balance" id="topBalance">0 元</div>
-  </div>
+<div class="summary">
+<small id="previousTitle">昨日剩餘</small>
+<div class="total" id="topPrevious">0 元</div>
+<small>今日結餘</small>
+<div class="balance" id="topBalance">0 元</div>
+</div>
 </section>
 
 <div id="jobs"></div>
 
 <button onclick="addJob()">
-  ＋ 新增派工項目
+＋ 新增派工項目
 </button>
 
 <section>
-  <h2>今日派工統計</h2>
-  <div id="people"></div>
-  <div class="total" id="total"></div>
+<h2>今日派工統計</h2>
+<div id="people"></div>
+<div id="overtime"></div>
+<div class="total" id="total"></div>
 </section>
 
 <section>
-  <h2>每日收支結算</h2>
+<h2>每日收支結算</h2>
 
-  <label id="previousLabel">昨日剩餘</label>
-  <input id="previous" type="number"
-    inputmode="decimal"
-    placeholder="自動帶入前次結餘">
+<label id="previousLabel">昨日剩餘</label>
+<input id="previous" type="number"
+inputmode="decimal"
+placeholder="自動帶入前次結餘">
 
-  <small id="previousMode"></small>
+<small id="previousMode"></small>
 
-  <button class="gray" onclick="resetPrevious()">
-    重新自動帶入前次結餘
-  </button>
+<button class="gray" onclick="resetPrevious()">
+重新自動帶入前次結餘
+</button>
 
-  <label>今日收到款項</label>
-  <input id="received" type="number"
-    inputmode="decimal" min="0"
-    placeholder="0">
+<label>今日收到款項</label>
+<input id="received" type="number"
+inputmode="decimal" min="0" placeholder="0">
 
-  <div class="total" id="available"></div>
+<div class="total" id="available"></div>
 
-  <label>今日實際匯款</label>
-  <input id="paid" type="number"
-    inputmode="decimal" min="0"
-    placeholder="空白自動使用派工合計">
+<label>今日實際匯款</label>
+<input id="paid" type="number"
+inputmode="decimal" min="0"
+placeholder="空白自動使用派工合計">
 
-  <small>
-    空白＝今日派工費用已全部支付。
-    尚未匯款請輸入0。
-  </small>
+<small>
+空白＝今日派工費用全部支付。
+尚未匯款請輸入0。
+</small>
 
-  <div id="unpaid"></div>
+<div id="unpaid"></div>
 
-  <div class="summary">
-    <small>今日結餘</small>
-    <div class="balance" id="balance"></div>
-  </div>
+<div class="summary">
+<small>今日結餘</small>
+<div class="balance" id="balance"></div>
+</div>
 
-  <div class="status" id="status"></div>
+<div class="status" id="status"></div>
 </section>
 
 <section>
-  <h2>LINE 訊息預覽</h2>
+<h2>LINE 訊息預覽</h2>
 
-  <textarea id="preview" readonly></textarea>
+<textarea id="preview" readonly></textarea>
 
-  <button class="green" onclick="copyLine()">
-    一鍵複製 LINE
-  </button>
+<button class="green" onclick="copyLine()">
+一鍵複製 LINE
+</button>
 
-  <button onclick="saveDay(true)">
-    儲存今日紀錄
-  </button>
+<button onclick="saveDay(true)">
+儲存今日紀錄
+</button>
 </section>
 
 <section>
-  <h2>歷史紀錄</h2>
+<h2>歷史紀錄</h2>
 
-  <select id="history" onchange="openHistory()">
-    <option value="">選擇歷史日期</option>
-  </select>
+<select id="history" onchange="openHistory()">
+<option value="">選擇歷史日期</option>
+</select>
 
-  <button class="gray" onclick="goToday()">
-    返回今日帳務
-  </button>
+<button class="gray" onclick="goToday()">
+返回今日帳務
+</button>
 
-  <button class="gray" onclick="backup()">
-    備份全部資料
-  </button>
+<button class="gray" onclick="backup()">
+備份全部資料
+</button>
 
-  <label>還原備份資料</label>
-  <input type="file"
-    accept=".json,application/json"
-    onchange="restore(event)">
+<label>還原備份資料</label>
 
-  <small>
-    帳務資料儲存在目前使用的瀏覽器內。
-    請定期備份，避免資料遺失。
-  </small>
+<input type="file"
+accept=".json,application/json"
+onchange="restore(event)">
+
+<small>
+帳務資料僅儲存在目前使用的瀏覽器。
+請定期備份，不同瀏覽器不會自動同步。
+</small>
 </section>
 
 </main>
 
 <script>
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
-const key = 'honggang-accounting-v1';
+const key='honggang-accounting-v1';
 
-let records = {};
-let loading = false;
-let autoPrevious = true;
-let storageBlocked = false;
-let currentDate = '';
+let records={};
+let loading=false;
+let autoPrevious=true;
+let storageBlocked=false;
+let currentDate='';
 
-const types = [
-  '小工',
-  '新進員工',
-  '打石工'
+const types=[
+'小工',
+'新進員工',
+'打石工',
+'加班'
 ];
 
-const prices = [
-  1800,
-  1500,
-  2000
+const prices=[
+1800,
+1500,
+2000,
+1800
 ];
 
-const fees = [
-  '車費',
-  '捷運費',
-  '吃飯',
-  '其他費用',
-  '差額',
-  '代墊'
+const fees=[
+'車費',
+'捷運費',
+'吃飯',
+'其他費用',
+'差額',
+'代墊'
 ];
 
 function num(v){
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
+const n=Number(v);
+return Number.isFinite(n)?n:0;
+}
+
+function positive(v){
+return Math.max(0,num(v));
 }
 
 function fmt(v){
-  return num(v).toLocaleString('zh-TW');
+return num(v).toLocaleString('zh-TW');
 }
 
 function localDate(d=new Date()){
-  return d.getFullYear()+'-'+
-    String(d.getMonth()+1).padStart(2,'0')+'-'+
-    String(d.getDate()).padStart(2,'0');
+return d.getFullYear()+'-'+
+String(d.getMonth()+1).padStart(2,'0')+'-'+
+String(d.getDate()).padStart(2,'0');
 }
 
 function md(d){
-  return d.slice(5).replace('-','／');
+return d.slice(5).replace('-','／');
 }
 
 function yesterday(d){
-  const x = new Date(d+'T12:00:00');
-  x.setDate(x.getDate()-1);
-  return localDate(x);
+const x=new Date(d+'T12:00:00');
+x.setDate(x.getDate()-1);
+return localDate(x);
 }
 
 function validDate(d){
-  if(typeof d!=='string') return false;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
-  const x=new Date(d+'T12:00:00');
-  return !isNaN(x.getTime()) && localDate(x)===d;
+if(typeof d!=='string')return false;
+if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;
+const x=new Date(d+'T12:00:00');
+return !isNaN(x.getTime())&&localDate(x)===d;
 }
 
 function previousDate(d){
-  return Object.keys(records)
-    .filter(x=>x<d)
-    .sort()
-    .pop();
+return Object.keys(records)
+.filter(x=>x<d)
+.sort()
+.pop();
 }
 
 function showStatus(message,error=false){
-  $('status').textContent=message;
-  $('status').className=
-    error?'status warning':'status';
+$('status').textContent=message;
+$('status').className=
+error?'status warning':'status';
+}
+
+function countOvertime(j){
+return j.countOvertime===true||
+j.countOvertime==='true'||
+j.countOvertime==='1';
 }
 
 function calc(j){
 
-  let count=0;
-  let wage=0;
+let count=0;
+let wage=0;
+let overtime=0;
 
-  types.forEach((t,i)=>{
-    const n=num(j['n'+i]);
-    const p=num(j['p'+i]);
-    count+=n;
-    wage+=n*p;
-  });
+types.forEach((t,i)=>{
 
-  let sub=wage;
+const n=positive(j['n'+i]);
+const p=positive(j['p'+i]??prices[i]);
 
-  for(let i=0;i<4;i++){
-    sub+=num(j['f'+i]);
-  }
+wage+=n*p;
 
-  return {
-    count:count,
-    sub:sub,
-    total:sub+num(j.f4)+num(j.f5)
-  };
+if(i===3){
+overtime=n;
+if(countOvertime(j))count+=n;
+}else{
+count+=n;
+}
+
+});
+
+let sub=wage;
+
+for(let i=0;i<4;i++){
+sub+=num(j['f'+i]);
+}
+
+return{
+count,
+overtime,
+sub,
+total:sub+num(j.f4)+num(j.f5)
+};
+
 }
 
 function validRecords(data){
 
-  if(!data ||
-    typeof data!=='object' ||
-    Array.isArray(data)){
-    return false;
-  }
+if(!data||
+typeof data!=='object'||
+Array.isArray(data))return false;
 
-  for(const [d,r] of Object.entries(data)){
+for(const [d,r] of Object.entries(data)){
 
-    if(!validDate(d) ||
-      !r ||
-      typeof r!=='object' ||
-      !Array.isArray(r.jobs)){
-      return false;
-    }
+if(!validDate(d)||
+!r||
+typeof r!=='object'||
+!Array.isArray(r.jobs))return false;
 
-    if(!r.jobs.every(j=>
-      j &&
-      typeof j==='object' &&
-      !Array.isArray(j)
-    )){
-      return false;
-    }
-  }
+if(!r.jobs.every(j=>
+j&&typeof j==='object'&&!Array.isArray(j)
+))return false;
 
-  return true;
+}
+
+return true;
+
 }
 
 function migrateRecords(){
 
-  let prior=null;
+let prior=null;
 
-  Object.keys(records).sort().forEach(d=>{
+Object.keys(records).sort().forEach(d=>{
 
-    const r=records[d];
+const r=records[d];
 
-    if(typeof r.autoPrevious!=='boolean'){
+if(typeof r.autoPrevious!=='boolean'){
 
-      const old=r.previous;
+const old=r.previous;
 
-      r.autoPrevious=
-        old===undefined ||
-        old===null ||
-        old==='' ||
-        (
-          prior!==null &&
-          num(old)===num(prior.balance)
-        );
-    }
+r.autoPrevious=
+old===undefined||
+old===null||
+old===''||
+(prior!==null&&
+num(old)===num(prior.balance));
 
-    prior=r;
-  });
+}
+
+prior=r;
+
+});
+
 }
 
 function recalculateRecords(){
 
-  let prior=null;
+let prior=null;
 
-  Object.keys(records).sort().forEach(d=>{
+Object.keys(records).sort().forEach(d=>{
 
-    const r=records[d];
+const r=records[d];
 
-    if(r.autoPrevious){
-      r.previous=prior
-        ?String(num(prior.balance))
-        :'';
-    }
+if(r.autoPrevious){
+r.previous=prior
+?String(num(prior.balance))
+:'';
+}
 
-    const total=r.jobs.reduce(
-      (sum,j)=>sum+calc(j).total,0
-    );
+const total=r.jobs.reduce(
+(sum,j)=>sum+calc(j).total,0
+);
 
-    const paid=
-      r.paid==='' ||
-      r.paid===undefined ||
-      r.paid===null
-      ?total:num(r.paid);
+const paid=
+r.paid===''||
+r.paid===undefined||
+r.paid===null
+?total:positive(r.paid);
 
-    r.balance=
-      num(r.previous)+
-      num(r.received)-
-      paid;
+r.balance=
+num(r.previous)+
+positive(r.received)-paid;
 
-    prior=r;
-  });
+prior=r;
+
+});
+
 }
 
 try{
 
-  const raw=localStorage.getItem(key);
+const raw=localStorage.getItem(key);
 
-  if(raw){
+if(raw){
 
-    const data=JSON.parse(raw);
+const data=JSON.parse(raw);
 
-    if(!validRecords(data)){
-      throw new Error();
-    }
+if(!validRecords(data))throw new Error();
 
-    records=data;
+records=data;
+migrateRecords();
+recalculateRecords();
 
-    migrateRecords();
-    recalculateRecords();
-  }
+}
 
 }catch(e){
 
-  storageBlocked=true;
+storageBlocked=true;
 
-  showStatus(
-    '舊資料讀取失敗，請先還原備份。',
-    true
-  );
+showStatus(
+'舊資料讀取失敗，請先還原備份。',
+true
+);
+
 }
 
 function addJob(data={},save=true){
 
-  const box=document.createElement('div');
+const box=document.createElement('div');
 
-  box.className='job';
+box.className='job';
 
-  box.innerHTML=`
+box.innerHTML=`
 
-    <h2>派工明細</h2>
+<h2>派工明細</h2>
 
-    <label>領款人／工頭</label>
-    <input data-k="name"
-      placeholder="例如：阿文">
+<label>領款人／工頭</label>
 
-    <label>班別</label>
-    <select data-k="shift">
-      <option>日間</option>
-      <option>夜間</option>
-    </select>
+<input data-k="name"
+placeholder="例如：阿文">
 
-    <label>工程地點</label>
-    <input data-k="place"
-      placeholder="工作地點">
+<label>班別</label>
 
-    ${types.map((t,i)=>`
+<select data-k="shift">
+<option>日間</option>
+<option>夜間</option>
+</select>
 
-      <div class="grid">
+<label>工程地點（一）</label>
 
-        <label>${t}人數
-          <input
-            data-k="n${i}"
-            type="number"
-            inputmode="decimal"
-            min="0"
-            step="0.5"
-            placeholder="0">
-        </label>
+<input data-k="place"
+placeholder="第一個工作地點">
 
-        <label>單價
-          <input
-            data-k="p${i}"
-            type="number"
-            inputmode="decimal"
-            min="0"
-            value="${prices[i]}">
-        </label>
+<label>工程地點（二）</label>
 
-      </div>
+<input data-k="place2"
+placeholder="第二個工作地點（選填）">
 
-    `).join('')}
+${types.map((t,i)=>`
 
-    <div class="grid">
+<div class="grid">
 
-      ${fees.map((t,i)=>`
+<label>${t}人數
 
-        <label>${t}
-          <input
-            data-k="f${i}"
-            type="number"
-            inputmode="decimal"
-            placeholder="0">
-        </label>
+<input data-k="n${i}"
+type="number"
+inputmode="decimal"
+min="0"
+step="0.5"
+placeholder="0">
 
-      `).join('')}
+</label>
 
-    </div>
+<label>單價
 
-    <div class="total subtotal"></div>
+<input data-k="p${i}"
+type="number"
+inputmode="decimal"
+min="0"
+value="${prices[i]}">
 
-    <button class="red"
-      onclick="removeJob(this)">
-      刪除此派工項目
-    </button>
+</label>
 
-  `;
+</div>
 
-  $('jobs').appendChild(box);
+`).join('')}
 
-  box.querySelectorAll('[data-k]')
-    .forEach(el=>{
+<label class="check">
 
-      const value=data[el.dataset.k];
+<input type="checkbox"
+data-k="countOvertime">
 
-      if(value!==undefined &&
-        value!==null){
+加班為另外增加的人員，計入總人數
 
-        el.value=value;
-      }
-    });
+</label>
 
-  if(!loading){
+<small>
+原本派工人員加班不需勾選，
+避免重複計算人數。
+</small>
 
-    update();
+<div class="grid">
 
-    if(save)
-      saveDay(false);
-  }
+${fees.map((t,i)=>`
+
+<label>${t}
+
+<input data-k="f${i}"
+type="number"
+inputmode="decimal"
+placeholder="0">
+
+</label>
+
+`).join('')}
+
+</div>
+
+<div class="total subtotal"></div>
+
+<button class="red"
+onclick="removeJob(this)">
+刪除此派工項目
+</button>
+
+`;
+
+$('jobs').appendChild(box);
+
+box.querySelectorAll('[data-k]')
+.forEach(el=>{
+
+const value=data[el.dataset.k];
+
+if(el.type==='checkbox'){
+el.checked=countOvertime(data);
+}else if(value!==undefined&&value!==null){
+el.value=value;
+}
+
+});
+
+if(!loading){
+
+update();
+
+if(save)saveDay(false);
+
+}
+
 }
 
 function removeJob(btn){
 
-  if(!confirm('確定刪除此派工項目？'))
-    return;
+if(!confirm('確定刪除此派工項目？'))return;
 
-  btn.closest('.job').remove();
+btn.closest('.job').remove();
 
-  if(!$('jobs').children.length){
-    addJob({},false);
-  }
+if(!$('jobs').children.length){
+addJob({},false);
+}
 
-  update();
-  saveDay(false);
+update();
+saveDay(false);
+
 }
 
 function getJobs(){
 
-  return [...document.querySelectorAll('.job')]
-    .map(box=>{
+return [...document.querySelectorAll('.job')]
+.map(box=>{
 
-      const obj={};
+const obj={};
 
-      box.querySelectorAll('[data-k]')
-        .forEach(el=>{
-          obj[el.dataset.k]=el.value;
-        });
+box.querySelectorAll('[data-k]')
+.forEach(el=>{
 
-      return obj;
-    });
+obj[el.dataset.k]=
+el.type==='checkbox'
+?el.checked:el.value;
+
+});
+
+return obj;
+
+});
+
 }
 
 function activeJob(j){
 
-  const c=calc(j);
+const c=calc(j);
 
-  return Boolean(
-    j.name ||
-    j.place ||
-    c.count ||
-    fees.some((t,i)=>num(j['f'+i]))
-  );
+return Boolean(
+j.name||
+j.place||
+j.place2||
+c.count||
+c.overtime||
+fees.some((t,i)=>num(j['f'+i]))
+);
+
 }
 
 function update(){
 
-  if(loading) return;
+if(loading)return;
 
-  const date=currentDate || localDate();
+const date=currentDate||localDate();
 
-  const prior=previousDate(date);
+const prior=previousDate(date);
 
-  const prevDate=
-    autoPrevious && prior
-      ?prior:yesterday(date);
+const prevDate=
+autoPrevious&&prior
+?prior:yesterday(date);
 
-  if(autoPrevious){
+if(autoPrevious){
 
-    $('previous').value=prior
-      ?records[prior].balance
-      :'';
-  }
+$('previous').value=prior
+?records[prior].balance:'';
 
-  const jobs=getJobs();
+}
 
-  let lines=[md(date)];
+const jobs=getJobs();
 
-  let total=0;
-  let people=0;
-  let activeJobs=0;
+let lines=[md(date)];
 
-  const subtotals=
-    document.querySelectorAll('.subtotal');
+let total=0;
+let people=0;
+let overtime=0;
+let activeJobs=0;
 
-  jobs.forEach((j,index)=>{
+const subtotals=
+document.querySelectorAll('.subtotal');
 
-    const c=calc(j);
+jobs.forEach((j,index)=>{
 
-    total+=c.total;
-    people+=c.count;
+const c=calc(j);
 
-    subtotals[index].textContent=
-      '合計：'+fmt(c.total);
+total+=c.total;
+people+=c.count;
+overtime+=c.overtime;
 
-    if(!activeJob(j)) return;
+subtotals[index].textContent=
+'合計：'+fmt(c.total);
 
-    activeJobs++;
+if(!activeJob(j))return;
 
-    if(activeJobs>1)
-      lines.push('');
+activeJobs++;
 
-    const heading=
-      (j.name
-        ?j.name+'（'+j.shift+'）'
-        :'')+
-      (j.place||'');
+if(activeJobs>1)lines.push('');
 
-    if(heading)
-      lines.push(heading);
+const name=String(j.name||'').trim();
 
-    types.forEach((t,i)=>{
+const place1=String(j.place||'').trim();
 
-      const n=num(j['n'+i]);
-      const p=num(j['p'+i]);
+const place2=String(j.place2||'').trim();
 
-      if(n){
+const heading=
+(name?name+'（'+j.shift+'）':'')+place1;
 
-        lines.push(t+n+'人');
+if(heading)lines.push(heading);
 
-        lines.push(
-          p+'×'+n+'（'+fmt(n*p)+'）'
-        );
-      }
-    });
+if(place2)lines.push(place2);
 
-    fees.slice(0,4).forEach((t,i)=>{
+types.forEach((t,i)=>{
 
-      const amount=num(j['f'+i]);
+const n=positive(j['n'+i]);
 
-      if(amount){
+const p=positive(j['p'+i]??prices[i]);
 
-        lines.push(
-          t+'：'+fmt(amount)
-        );
-      }
-    });
+if(n){
 
-    if(c.count){
+lines.push(t+n+'人');
 
-      lines.push(
-        '總人數：'+fmt(c.count)+'人'
-      );
-    }
+lines.push(
+p+'×'+n+'（'+fmt(n*p)+'）'
+);
 
-    lines.push(
-      '小計：'+fmt(c.sub)
-    );
+}
 
-    if(num(j.f4)){
+});
 
-      lines.push(
-        '差額：'+fmt(j.f4)
-      );
-    }
+fees.slice(0,4).forEach((t,i)=>{
 
-    if(num(j.f5)){
+const amount=num(j['f'+i]);
 
-      lines.push(
-        '代墊：'+fmt(j.f5)
-      );
-    }
+if(amount)lines.push(t+'：'+fmt(amount));
 
-    lines.push(
-      '合計：'+fmt(c.total)
-    );
-  });
+});
 
-  const prev=num($('previous').value);
+if(c.count){
+lines.push('總人數：'+fmt(c.count)+'人');
+}
 
-  const received=num($('received').value);
+lines.push('小計：'+fmt(c.sub));
 
-  const available=prev+received;
+if(num(j.f4)){
+lines.push('差額：'+fmt(j.f4));
+}
 
-  const paid=$('paid').value===''
-    ?total:num($('paid').value);
+if(num(j.f5)){
+lines.push('代墊：'+fmt(j.f5));
+}
 
-  const balance=available-paid;
+lines.push('合計：'+fmt(c.total));
 
-  $('people').textContent=
-    '今日總人數：'+fmt(people)+'人';
+});
 
-  $('total').textContent=
-    '今日總合計：'+fmt(total);
+const prev=num($('previous').value);
 
-  $('previousTitle').textContent=
-    md(prevDate)+' 前次結餘';
+const received=positive($('received').value);
 
-  $('previousLabel').textContent=
-    md(prevDate)+' 剩餘金額';
+const available=prev+received;
 
-  $('previousMode').textContent=
-    autoPrevious
-      ?prior
-        ?'✓ 已自動帶入前次結餘'
-        :'尚無前次紀錄，可手動輸入'
-      :'目前使用手動輸入金額';
+const paid=$('paid').value===''
+?total:positive($('paid').value);
 
-  $('topPrevious').textContent=
-    fmt(prev)+' 元';
+const balance=available-paid;
 
-  $('available').textContent=
-    '總剩餘：'+fmt(available);
+$('people').textContent=
+'今日總人數：'+fmt(people)+'人';
 
-  $('balance').textContent=
-    fmt(balance)+' 元';
+$('overtime').textContent=
+overtime
+?'今日加班人數：'+fmt(overtime)+'人':'';
 
-  $('topBalance').textContent=
-    fmt(balance)+' 元';
+$('total').textContent=
+'今日總合計：'+fmt(total);
 
-  $('balance').className=
-    balance<0
-      ?'balance negative':'balance';
+$('previousTitle').textContent=
+md(prevDate)+' 前次結餘';
 
-  $('topBalance').className=
-    balance<0
-      ?'balance negative':'balance';
+$('previousLabel').textContent=
+md(prevDate)+' 剩餘金額';
 
-  $('unpaid').textContent=
-    total===paid
-      ?''
-      :total>paid
-        ?'尚未支付：'+fmt(total-paid)
-        :'超額支付：'+fmt(paid-total);
+$('previousMode').textContent=
+autoPrevious
+?prior
+?'✓ 已自動帶入前次結餘'
+:'尚無前次紀錄，可手動輸入'
+:'目前使用手動輸入金額';
 
-  if(activeJobs>1){
+$('topPrevious').textContent=
+fmt(prev)+' 元';
 
-    lines.push('');
+$('available').textContent=
+'總剩餘：'+fmt(available);
 
-    lines.push(
-      '今日總人數：'+fmt(people)+'人'
-    );
+$('balance').textContent=
+fmt(balance)+' 元';
 
-    lines.push(
-      '今日總合計：'+fmt(total)
-    );
-  }
+$('topBalance').textContent=
+fmt(balance)+' 元';
 
-  lines.push('──────');
+$('balance').className=
+balance<0?'balance negative':'balance';
 
-  if(prev){
+$('topBalance').className=
+balance<0?'balance negative':'balance';
 
-    lines.push(md(prevDate));
+$('unpaid').textContent=
+total===paid?''
+:total>paid
+?'尚未支付：'+fmt(total-paid)
+:'超額支付：'+fmt(paid-total);
 
-    lines.push(
-      '剩餘：'+fmt(prev)
-    );
-  }
+if(activeJobs>1){
 
-  if(received){
+lines.push('');
 
-    lines.push(md(date));
+lines.push(
+'今日總人數：'+fmt(people)+'人'
+);
 
-    lines.push(
-      '收到：'+fmt(received)
-    );
+lines.push(
+'今日總合計：'+fmt(total)
+);
 
-    lines.push(
-      '總剩餘：'+fmt(available)
-    );
-  }
+}
 
-  const names=[...new Set(
+lines.push('──────');
 
-    jobs.filter(activeJob)
-      .map(j=>j.name)
-      .filter(Boolean)
+if(prev||prior||$('previous').value!==''){
 
-  )];
+lines.push(md(prevDate));
 
-  if(paid){
+lines.push('剩餘：'+fmt(prev));
 
-    lines.push(md(date));
+}
 
-    lines.push(
-      '匯'+
-      (names.length===1
-        ?names[0]:'款')+
-      '：'+fmt(paid)
-    );
-  }
+if(received){
 
-  lines.push(md(date));
+lines.push(md(date));
 
-  lines.push(
-    '結餘：'+fmt(balance)
-  );
+lines.push('收到：'+fmt(received));
 
-  $('preview').value=lines.join('\n');
+lines.push('總剩餘：'+fmt(available));
+
+}
+
+const names=[...new Set(
+jobs.filter(activeJob)
+.map(j=>String(j.name||'').trim())
+.filter(Boolean)
+)];
+
+if(paid){
+
+lines.push(md(date));
+
+lines.push(
+'匯'+
+(names.length===1?names[0]:'款')+
+'：'+fmt(paid)
+);
+
+}
+
+lines.push(md(date));
+
+lines.push('結餘：'+fmt(balance));
+
+$('preview').value=lines.join('\n');
+
 }
 
 function resetPrevious(){
 
-  autoPrevious=true;
+autoPrevious=true;
 
-  update();
-  saveDay(false);
+update();
+saveDay(false);
+
 }
 
 function saveDay(notify=false){
 
-  if(loading) return;
+if(loading)return false;
 
-  if(storageBlocked){
+if(storageBlocked){
 
-    showStatus(
-      '儲存已暫停，請先還原備份。',
-      true
-    );
+showStatus(
+'儲存已暫停，請先還原備份。',
+true
+);
 
-    if(notify)
-      alert('請先還原原有備份');
+if(notify)alert('請先還原原有備份');
 
-    return;
-  }
+return false;
 
-  const d=currentDate;
+}
 
-  if(!validDate(d)) return;
+const d=currentDate;
 
-  update();
+if(!validDate(d))return false;
 
-  const jobs=getJobs();
+update();
 
-  const total=jobs.reduce(
-    (sum,j)=>sum+calc(j).total,0
-  );
+const jobs=getJobs();
 
-  const paid=$('paid').value===''
-    ?total:num($('paid').value);
+const total=jobs.reduce(
+(sum,j)=>sum+calc(j).total,0
+);
 
-  records[d]={
+const paid=$('paid').value===''
+?total:positive($('paid').value);
 
-    jobs:jobs,
+records[d]={
 
-    previous:$('previous').value,
+jobs:jobs,
 
-    received:$('received').value,
+previous:$('previous').value,
 
-    paid:$('paid').value,
+received:$('received').value,
 
-    autoPrevious:autoPrevious,
+paid:$('paid').value,
 
-    balance:
-      num($('previous').value)+
-      num($('received').value)-
-      paid
-  };
+autoPrevious:autoPrevious,
 
-  recalculateRecords();
+balance:
+num($('previous').value)+
+positive($('received').value)-paid
 
-  try{
+};
 
-    localStorage.setItem(
-      key,JSON.stringify(records)
-    );
+recalculateRecords();
 
-    refreshHistory();
+try{
 
-    showStatus('✓ 帳務已自動儲存');
+localStorage.setItem(
+key,JSON.stringify(records)
+);
 
-    if(notify){
+refreshHistory();
 
-      alert(
-        '已儲存 '+md(d)+' 帳務紀錄'
-      );
-    }
+showStatus('✓ 帳務已自動儲存');
 
-  }catch(e){
+if(notify){
+alert('已儲存 '+md(d)+' 帳務紀錄');
+}
 
-    showStatus(
-      '儲存失敗，請立即備份資料',
-      true
-    );
+return true;
 
-    if(notify)
-      alert('儲存失敗，請立即備份');
-  }
+}catch(e){
+
+showStatus(
+'儲存失敗，請立即備份資料',
+true
+);
+
+if(notify)alert('儲存失敗，請立即備份');
+
+return false;
+
+}
+
 }
 
 function refreshHistory(){
 
-  const s=$('history');
+const s=$('history');
 
-  s.innerHTML='';
+s.innerHTML='';
 
-  s.add(
-    new Option('選擇歷史日期','')
-  );
+s.add(new Option('選擇歷史日期',''));
 
-  Object.keys(records)
-    .sort()
-    .reverse()
-    .forEach(d=>{
+Object.keys(records).sort().reverse()
+.forEach(d=>{
 
-      s.add(
-        new Option(
-          d+'｜結餘 '+fmt(records[d].balance),
-          d
-        )
-      );
-    });
+s.add(new Option(
+d+'｜結餘 '+fmt(records[d].balance),d
+));
 
-  s.value=records[currentDate]
-    ?currentDate:'';
+});
+
+s.value=records[currentDate]
+?currentDate:'';
+
 }
 
 function loadDay(d){
 
-  if(!validDate(d)) return;
+if(!validDate(d))return;
 
-  loading=true;
+loading=true;
 
-  currentDate=d;
+currentDate=d;
 
-  $('date').value=d;
+$('date').value=d;
 
-  $('jobs').innerHTML='';
+$('jobs').innerHTML='';
 
-  const r=records[d];
+const r=records[d];
 
-  const prior=previousDate(d);
+const prior=previousDate(d);
 
-  autoPrevious=r
-    ?r.autoPrevious!==false
-    :true;
+autoPrevious=r?r.autoPrevious!==false:true;
 
-  $('previous').value=
-    autoPrevious
-      ?prior
-        ?records[prior].balance
-        :''
-      :(r.previous??'');
+$('previous').value=
+autoPrevious
+?prior?records[prior].balance:''
+:(r.previous??'');
 
-  $('received').value=
-    r?(r.received??''):'';
+$('received').value=r?(r.received??''):'';
 
-  $('paid').value=
-    r?(r.paid??''):'';
+$('paid').value=r?(r.paid??''):'';
 
-  const jobs=
-    r && r.jobs.length
-      ?r.jobs:[{}];
+const jobs=r&&r.jobs.length?r.jobs:[{}];
 
-  jobs.forEach(j=>addJob(j,false));
+jobs.forEach(j=>addJob(j,false));
 
-  loading=false;
+loading=false;
 
-  update();
-  refreshHistory();
+update();
+refreshHistory();
 
-  if(storageBlocked){
+if(storageBlocked){
 
-    showStatus(
-      '舊資料讀取失敗，請先還原備份。',
-      true
-    );
+showStatus(
+'舊資料讀取失敗，請先還原備份。',
+true
+);
 
-  }else{
+}else{
 
-    showStatus(
-      r
-        ?'已載入 '+md(d)+' 的紀錄'
-        :'新帳務，填寫後將自動儲存'
-    );
-  }
+showStatus(
+r
+?'已載入 '+md(d)+' 的紀錄'
+:'新帳務，填寫後將自動儲存'
+);
+
+}
+
 }
 
 function openHistory(){
 
-  const d=$('history').value;
+const d=$('history').value;
 
-  if(d)
-    loadDay(d);
+if(d)loadDay(d);
+
 }
 
 function goToday(){
 
-  loadDay(localDate());
+loadDay(localDate());
+
 }
 
 async function copyLine(){
 
-  update();
-  saveDay(false);
+update();
 
-  const text=$('preview').value;
+const saved=saveDay(false);
 
-  try{
+const text=$('preview').value;
 
-    await navigator.clipboard.writeText(text);
+try{
 
-    alert('已複製，可以貼到 LINE');
+await navigator.clipboard.writeText(text);
 
-  }catch(e){
+alert(saved
+?'已儲存並複製，可以貼到 LINE'
+:'已複製，但帳務未能儲存，請備份資料'
+);
 
-    $('preview').focus();
-    $('preview').select();
+}catch(e){
 
-    alert('請長按選取文字並複製');
-  }
+$('preview').focus();
+
+$('preview').select();
+
+alert('請長按選取文字並複製');
+
+}
+
 }
 
 function backup(){
 
-  let content;
+let content;
 
-  if(storageBlocked){
+if(storageBlocked){
 
-    try{
+try{
 
-      content=localStorage.getItem(key);
+content=localStorage.getItem(key);
 
-      if(!content)
-        throw new Error();
+if(!content)throw new Error();
 
-    }catch(e){
+}catch(e){
 
-      alert('無法讀取原始備份資料');
-      return;
-    }
+alert('無法讀取原始備份資料');
 
-  }else{
+return;
 
-    content=JSON.stringify(records,null,2);
-  }
+}
 
-  const blob=new Blob(
-    [content],
-    {type:'application/json'}
-  );
+}else{
 
-  const url=URL.createObjectURL(blob);
+content=JSON.stringify(records,null,2);
 
-  const a=document.createElement('a');
+}
 
-  a.href=url;
+const blob=new Blob(
+[content],
+{type:'application/json'}
+);
 
-  a.download=
-    '宏綱帳務備份-'+localDate()+'.json';
+const url=URL.createObjectURL(blob);
 
-  document.body.appendChild(a);
+const a=document.createElement('a');
 
-  a.click();
+a.href=url;
 
-  a.remove();
+a.download=
+'宏綱帳務備份-'+localDate()+'.json';
 
-  setTimeout(
-    ()=>URL.revokeObjectURL(url),
-    1000
-  );
+document.body.appendChild(a);
+
+a.click();
+a.remove();
+
+setTimeout(
+()=>URL.revokeObjectURL(url),1000
+);
+
 }
 
 async function restore(e){
 
-  const file=e.target.files[0];
+const file=e.target.files[0];
 
-  if(!file) return;
+if(!file)return;
 
-  try{
+try{
 
-    const data=JSON.parse(
-      await file.text()
-    );
+const data=JSON.parse(await file.text());
 
-    if(!validRecords(data))
-      throw new Error();
+if(!validRecords(data))throw new Error();
 
-    if(!confirm(
-      '確定還原備份？相同日期的紀錄將被覆蓋。'
-    )){
-      e.target.value='';
-      return;
-    }
+if(!confirm(
+'確定還原備份？相同日期的紀錄將被覆蓋。'
+)){
 
-    const oldRecords=records;
+e.target.value='';
+return;
 
-    records={
-      ...records,
-      ...data
-    };
+}
 
-    try{
+const oldRecords=records;
 
-      migrateRecords();
-      recalculateRecords();
+records=JSON.parse(JSON.stringify({
+...records,...data
+}));
 
-      localStorage.setItem(
-        key,JSON.stringify(records)
-      );
+try{
 
-    }catch(err){
+migrateRecords();
 
-      records=oldRecords;
+recalculateRecords();
 
-      throw err;
-    }
+localStorage.setItem(
+key,JSON.stringify(records)
+);
 
-    storageBlocked=false;
+}catch(err){
 
-    loadDay(
-      currentDate||localDate()
-    );
+records=oldRecords;
 
-    alert('帳務資料還原完成');
+throw err;
 
-  }catch(err){
+}
 
-    alert('備份檔格式錯誤或還原失敗');
-  }
+storageBlocked=false;
 
-  e.target.value='';
+loadDay(currentDate||localDate());
+
+alert('帳務資料還原完成');
+
+}catch(err){
+
+alert('備份檔格式錯誤或還原失敗');
+
+}
+
+e.target.value='';
+
 }
 
 document.addEventListener('input',e=>{
 
-  if(loading) return;
+if(loading)return;
 
-  const el=e.target;
+const el=e.target;
 
-  if(
-    el.id==='date' ||
-    el.id==='history' ||
-    el.id==='preview' ||
-    el.type==='file'
-  ){
-    return;
-  }
+if(
+el.id==='date'||
+el.id==='history'||
+el.id==='preview'||
+el.type==='file'
+)return;
 
-  if(el.id==='previous'){
-    autoPrevious=false;
-  }
+if(el.id==='previous'){
+autoPrevious=false;
+}
 
-  if(
-    el.id==='previous' ||
-    el.id==='received' ||
-    el.id==='paid' ||
-    el.closest('.job')
-  ){
+if(
+el.id==='previous'||
+el.id==='received'||
+el.id==='paid'||
+el.closest('.job')
+){
 
-    update();
-    saveDay(false);
-  }
+update();
+saveDay(false);
+
+}
+
+});
+
+document.addEventListener('change',e=>{
+
+if(loading)return;
+
+if(
+e.target.closest('.job')&&
+(
+e.target.type==='checkbox'||
+e.target.tagName==='SELECT'
+)
+){
+
+update();
+saveDay(false);
+
+}
+
 });
 
 $('date').addEventListener('change',()=>{
 
-  const d=$('date').value;
+const d=$('date').value;
 
-  if(validDate(d)){
+if(validDate(d)){
+loadDay(d);
+}else{
+$('date').value=currentDate;
+}
 
-    loadDay(d);
-
-  }else{
-
-    $('date').value=currentDate;
-  }
 });
 
 loadDay(localDate());
