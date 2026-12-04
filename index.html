@@ -12,9 +12,9 @@
 </head>
 <body>
 <main>
-<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 3.0</small></header>
+<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 3.1｜資料保護版</small></header>
 <section>
-<label>派工日期<input type="date" id="date"></label>
+<label>派工日期<input type="date" id="date"></label><small id="dataNotice"></small>
 <div class="panel"><small id="prevTitle"></small><div class="total" id="topPrev"></div><small>今日結餘</small><div class="balance" id="topBalance"></div></div>
 </section>
 <div id="jobs"></div>
@@ -30,13 +30,13 @@
 <label>今日收到款項<input id="received" type="number" min="0" step="any" placeholder="0"></label>
 <div class="total" id="available"></div>
 <label>今日實際匯款<input id="paid" type="number" min="0" step="any" placeholder="空白＝派工合計"></label>
-<small>空白視為全部支付；尚未匯款請輸入0。</small>
+<small>空白視為全部支付；尚未匯款請輸入0。加班未支付請選待結算，避免重複扣款。</small>
 <div id="unpaid"></div>
 <div class="panel"><small>今日結餘</small><div class="balance" id="balance"></div></div>
 <div id="status" role="status"></div>
 </section>
 <section><h2>LINE 訊息預覽</h2><textarea id="preview" readonly></textarea><button class="green" onclick="copyLine()">一鍵複製 LINE</button><button onclick="saveDay(true)">儲存今日紀錄</button></section>
-<section><h2>歷史紀錄</h2><select id="history" onchange="if(this.value)loadDay(this.value)"></select><button class="gray" onclick="loadDay(localDate())">返回今日帳務</button><button class="gray" onclick="backup()">備份全部資料</button><label>還原備份資料<input type="file" accept=".json,application/json" onchange="restore(event)"></label><small>資料只存在目前瀏覽器，不同手機及瀏覽器不會自動同步。請定期備份。</small></section>
+<section><h2>歷史紀錄</h2><div id="historyInfo" class="gold"></div><select id="history" onchange="if(this.value)loadDay(this.value)"></select><button class="gray" onclick="loadDay(localDate())">返回今日帳務</button><button class="gray" onclick="backup()">備份全部資料</button><label>還原備份資料<input type="file" accept=".json,application/json" onchange="restore(event)"></label><hr><h2>本機資料救援</h2><small>每次寫入前保留舊資料快照；新版第一次開啟也會保留升級前的資料。救援只限目前瀏覽器。</small><select id="snapshots"></select><button class="gray" onclick="recoverSnapshot()">還原選取的本機快照</button><small>資料只存在目前瀏覽器，不同手機及瀏覽器不會自動同步。請定期備份。不要清除網站資料。</small></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -50,6 +50,43 @@ const fmt=v=>num(v).toLocaleString('zh-TW',{maximumFractionDigits:8});
 const clean=v=>String(v??'').trim();
 const set=(id,v)=>$(id).textContent=v;
 let records={},currentDate='',autoPrevious=true,loading=false,blocked=false;
+const snapshotKey=key+'-snapshots-v31', baselineKey=key+'-before-v31';
+let lastRaw=null;
+const clone=v=>JSON.parse(JSON.stringify(v));
+function snapshots(){
+ let list=[];try{const raw=localStorage.getItem(snapshotKey);if(raw){const p=JSON.parse(raw);if(Array.isArray(p))list=p.filter(x=>x&&typeof x.raw==='string');}}catch(e){}
+ try{const raw=localStorage.getItem(baselineKey);if(raw!==null)list.push({raw,label:'升級前原始資料',time:''});}catch(e){}
+ return list;
+}
+function snapshot(raw,label){
+ if(raw===null)return;
+ let list=[];const saved=localStorage.getItem(snapshotKey);
+ if(saved){list=JSON.parse(saved);if(!Array.isArray(list))throw Error('快照格式異常');}
+ if(list[0]?.raw===raw)return;
+ list.unshift({raw,label,time:new Date().toLocaleString('zh-TW')});
+ localStorage.setItem(snapshotKey,JSON.stringify(list.slice(0,8)));
+}
+function persist(next,label){
+ const actual=localStorage.getItem(key);
+ if(actual!==lastRaw)throw Error('其他分頁已變更帳務，請重新整理');
+ snapshot(actual,label);
+ const raw=JSON.stringify(next);
+ localStorage.setItem(key,raw);
+ lastRaw=raw;
+ records=next;
+}
+function renderSnapshots(){
+ const sel=$('snapshots');sel.replaceChildren(new Option('選擇本機快照',''));
+ snapshots().forEach((x,i)=>{
+  try{const data=JSON.parse(x.raw);if(validRecords(data))sel.add(new Option((x.time?x.time+'｜':'')+x.label+'｜'+Object.keys(data).length+'天',String(i)));}catch(e){}
+ });
+}
+function recoverSnapshot(){
+ const i=$('snapshots').value;if(i==='')return;
+ try{const entry=snapshots()[Number(i)],data=JSON.parse(entry.raw);if(!validRecords(data))throw Error('快照格式錯誤');
+ restoreData(data,'本機快照');}catch(e){alert('無法還原：'+e.message);}
+}
+
 function localDate(d=new Date()){
 return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
@@ -87,21 +124,34 @@ function calc(j,d=currentDate){
 function totalOf(jobs,d){return jobs.reduce((s,j)=>s+calc(j,d).total,0)}
 function payment(r,d){return clean(r.paid)===''?totalOf(r.jobs,d):pos(r.paid)}
 function validRecords(data){return !!data&&typeof data==='object'&&!Array.isArray(data)&&Object.entries(data).every(([d,r])=>validDate(d)&&r&&Array.isArray(r.jobs)&&r.jobs.every(j=>j&&typeof j==='object'&&!Array.isArray(j)&&['otRows','expenses'].every(k=>j[k]===undefined||(Array.isArray(j[k])&&j[k].every(x=>x&&typeof x==='object'&&!Array.isArray(x))))))}
-function migrate(){
-let prior=null;
-Object.keys(records).sort().forEach(d=>{let r=records[d];if(typeof r.autoPrevious!=='boolean')r.autoPrevious=clean(r.previous)===''||(prior!==null&&num(r.previous)===num(prior.balance));prior=r});
+function migrate(data){
+ let prior=null;
+ Object.keys(data).sort().forEach(d=>{let r=data[d];if(typeof r.autoPrevious!=='boolean')r.autoPrevious=clean(r.previous)===''||(prior!==null&&num(r.previous)===num(prior.balance));
+ // 既有結餘原樣保留；只有缺失才計算。
+ if(r.balance==null||clean(r.balance)===''||!Number.isFinite(Number(r.balance)))r.balance=num(r.previous)+pos(r.received)-payment(r,d);
+ else r.balance=num(r.balance);
+ prior=r;});
 }
-function recalculate(){
-let prior=null;
-Object.keys(records).sort().forEach(d=>{let r=records[d];if(r.autoPrevious)r.previous=prior?String(prior.balance):'';r.balance=num(r.previous)+pos(r.received)-payment(r,d);prior=r});
+function recalculate(data,from){
+ let prior=null;
+ Object.keys(data).sort().forEach(d=>{let r=data[d];if(d>=from){if(r.autoPrevious&&prior)r.previous=String(prior.balance);r.balance=num(r.previous)+pos(r.received)-payment(r,d);}prior=r;});
 }
-try{let raw=localStorage.getItem(key);if(raw!==null){let data=JSON.parse(raw);if(!validRecords(data))throw Error();records=data;migrate();recalculate()}}catch(e){blocked=true}
+try{
+ lastRaw=localStorage.getItem(key);
+ if(lastRaw!==null){
+  if(localStorage.getItem(baselineKey)===null)localStorage.setItem(baselineKey,lastRaw);
+  let data=JSON.parse(lastRaw);if(!validRecords(data))throw Error('資料格式異常');
+  records=data;migrate(records);
+ }
+}catch(e){blocked=true;}
+
 function field(k,label,type='text',value='',hint='0'){
 return `<label>${label}<input data-k="${k}" type="${type}" ${type==='number'?'min="0" step="any" inputmode="decimal"':''} value="${value}" placeholder="${hint}"></label>`;
 }
 function wages(i,label){return `<div class="grid">${field('n'+i,label,'number')}${field('p'+i,'單價','number',prices[i])}</div>`}
+const jobOriginal=new WeakMap();
 function addJob(data={},save=true){
-let box=document.createElement('div');box.className='job';
+let box=document.createElement('div');box.className='job';jobOriginal.set(box,data);
 box.innerHTML=`<h2>派工明細</h2>
 ${field('name','領款人／工頭','text','','例如：阿文')}
 <label>班別<select data-k="shift"><option>日間</option><option>夜間</option></select></label>
@@ -117,7 +167,7 @@ ${[0,1,2].map(i=>wages(i,types[i]+'人數')).join('')}
 <div class="panel"><h2>各地點費用</h2>
 <div class="expenseRows"></div><button class="gray" onclick="addExpense(this.closest('.job'))">＋ 新增費用明細</button>
 <small>車費、捷運費、餐費均可分地點登記。</small></div>
-<div class="panel"><h2>月票費用</h2><div class="grid">${field('monthCount','月票張數／人數','number')}<label>每張單價<input value="1200" readonly></label></div><div class="gold monthPay"></div></div>
+<div class="panel"><h2>月票費用</h2><div class="grid"><label>月票張數／人數<input data-k="monthCount" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label><label>每張單價<input value="1200" readonly></label></div><div class="gold monthPay"></div></div>
 <div class="warn jobWarning"></div>
 <div class="grid">${fees.slice(3).map((f,i)=>`<label>${f}<input data-k="f${i+3}" type="number" step="any" inputmode="decimal" placeholder="0"></label>`).join('')}</div>
 <div class="total subtotal"></div><button class="red" onclick="removeJob(this)">刪除此派工項目</button>`;
@@ -149,7 +199,7 @@ function addExpense(box,data={},save=true){
  box.querySelector('.expenseRows').appendChild(row);fillRow(row,data);if(!loading&&save)saveDay();
 }
 function removeDetail(btn){if(!confirm('確定刪除此筆明細？'))return;btn.closest('.detail').remove();saveDay()}
-function getJobs(){return [...document.querySelectorAll('.job')].map(box=>{let j={};box.querySelectorAll('[data-k]').forEach(el=>j[el.dataset.k]=el.type==='checkbox'?el.checked:el.value);j.otRows=[...box.querySelectorAll('.otRow')].map(row=>({...readRow(row),id:row.dataset.id,origin:row.dataset.origin}));j.expenses=[...box.querySelectorAll('.expenseRow')].map(readRow);return j})}
+function getJobs(){return [...document.querySelectorAll('.job')].map(box=>{let j={...jobOriginal.get(box)};box.querySelectorAll('[data-k]').forEach(el=>j[el.dataset.k]=el.type==='checkbox'?el.checked:el.value);j.otRows=[...box.querySelectorAll('.otRow')].map(row=>({...readRow(row),id:row.dataset.id,origin:row.dataset.origin}));j.expenses=[...box.querySelectorAll('.expenseRow')].map(readRow);return j})}
 function activeJob(j){let c=calc(j);return !!(clean(j.name)||clean(j.place)||clean(j.place2)||clean(j.place3)||locCount(j)||c.count||otRows(j,currentDate).some(o=>pos(o.n)||clean(o.place))||expenses(j).some(e=>num(e.amount))||pos(j.monthCount)||fees.slice(3).some((f,i)=>num(j['f'+(i+3)])))}
 function warnings(j,c){let w=[];for(let i=1;i<=3;i++){let k=i===1?'':i;if(pos(j['placeCount'+k])&&!clean(j['place'+k]))w.push('請填寫工程地點（'+i+'）')};if(['placeCount','placeCount2','placeCount3'].some(k=>clean(j[k])!=='')&&Math.abs(locCount(j)-c.regular)>0.000001)w.push('一般地點工數與派工人數不同，請核對');for(const o of otRows(j,currentDate)){if(pos(o.n)&&!clean(o.place))w.push('請填寫加班地點');if(clean(o.place)&&!pos(o.n))w.push('請確認加班工數');if(pos(o.n)&&!validDate(o.date))w.push('請填寫實際加班日期')};for(const e of expenses(j))if(num(e.amount)&&!clean(e.place))w.push('請確認'+e.kind+'地點');return w}
 function isLinked(day,id){return Object.values(records).some(r=>r.jobs.some(j=>otRows(j,day).some(o=>o.origin===day+'|'+id)))}
@@ -169,7 +219,7 @@ function renderPending(){
  items.forEach(x=>{let div=document.createElement('div');div.className='pending-item';let t=document.createElement('div');t.textContent=(x.job.name||'未填領款人')+'｜'+(validDate(x.o.date)?md(x.o.date):'日期未填')+' '+x.o.place+' ×'+fmt(x.o.n)+'，'+fmt(otAmount(x.o))+'元';div.appendChild(t);let b=document.createElement('button');b.className='gray';b.textContent='帶入本日結算';b.disabled=!validDate(x.o.date)||x.o.date>currentDate;b.onclick=()=>importPending(x.ref);div.appendChild(b);panel.appendChild(div)});
 }
 function importPending(ref){
- let x=pendingItems(currentDate).find(a=>a.ref===ref);if(!x||!validDate(x.o.date)||x.o.date>currentDate)return;
+ let x=pendingItems(currentDate).find(a=>a.ref===ref);if(!x||!validDate(x.o.date)||x.o.date>currentDate)return;if(getJobs().some(j=>j.otRows.some(o=>o.origin===ref))){alert('本日已帶入此筆加班');return;}
  let boxes=[...document.querySelectorAll('.job')];let box=boxes.find(b=>clean(b.querySelector('[data-k="name"]').value)===clean(x.job.name)&&b.querySelector('[data-k="shift"]').value===x.job.shift);
  if(!box){addJob({name:x.job.name,shift:x.job.shift},false);box=$('jobs').lastElementChild}
  addOT(box,{...x.o,id:uid(),origin:ref,state:'本次結算',count:false},false);saveDay();
@@ -177,7 +227,7 @@ function importPending(ref){
 function update(){
 if(loading)return;
 let d=currentDate,prior=priorDate(d),pd=autoPrevious&&prior?prior:yesterday(d);
-if(autoPrevious)$('previous').value=prior?records[prior].balance:'';
+if(autoPrevious&&prior)$('previous').value=records[prior].balance;
 let jobs=getJobs(),boxes=document.querySelectorAll('.job'),lines=[md(d)],total=0,people=0,locations=0,ot=0,active=0;
 jobs.forEach((j,i)=>{
 let c=calc(j);total+=c.total;people+=c.count;locations+=locCount(j);ot+=c.ot;
@@ -195,29 +245,4 @@ if(head)lines.push(head);
 let p1=locText(j.place,j.placeCount);if(p1)lines.push(p1);
 let p2=locText(j.place2,j.placeCount2);if(p2)lines.push(p2);
 let p3=locText(j.place3,j.placeCount3);if(p3)lines.push(p3);
-const rows=otRows(j,d).filter(o=>pos(o.n)||clean(o.place)),due=rows.filter(o=>included(o,d)),waiting=rows.filter(o=>!included(o,d));
-for(let k=0;k<3;k++){let n=pos(j['n'+k]);if(n)lines.push(types[k]+(rows.length?'一共':'')+fmt(n)+'人')}
-const groups={};due.forEach(o=>{let day=validDate(o.date)?o.date:d;(groups[day]??=[]).push(o)});
-Object.keys(groups).sort().forEach(day=>{let group=groups[day];lines.push('──────',md(day));group.forEach(o=>lines.push('加班：'+clean(o.place)+fmt(pos(o.n))+'工'+(clean(o.shift)?'（'+o.shift+'）':'')));lines.push('加班人數一共'+fmt(group.reduce((a,o)=>a+pos(o.n),0))+'人')});
-if(due.length)lines.push('──────');
-if(c.count)lines.push((rows.length?'今日總人數：':'總人數：')+fmt(c.count)+'人');
-Object.keys(groups).sort().forEach(day=>{const n=groups[day].reduce((a,o)=>a+pos(o.n),0);lines.push((day===d?'今日':day===yesterday(d)?'昨日':md(day)+' ')+'加班人數：'+fmt(n)+'人')});
-for(let k=0;k<3;k++){let n=pos(j['n'+k]),p=pos(j['p'+k]??prices[k]);if(n)lines.push(p+'×'+n+'（'+fmt(n*p)+'）')}
-due.sort((a,b)=>(a.date||d).localeCompare(b.date||d)).forEach(o=>{if(pos(o.n))lines.push(pos(o.price??1800)+'×'+pos(o.n)+'（'+fmt(otAmount(o))+'）')});
-expenses(j).forEach(e=>{if(num(e.amount))lines.push(clean(e.place)+e.kind+'：'+fmt(e.amount))});
-if(c.monthPay)lines.push('月票'+fmt(pos(j.monthCount))+'張','1200×'+pos(j.monthCount)+'（'+fmt(c.monthPay)+'）');
-if(num(j.f3))lines.push('其他費用：'+fmt(j.f3));
-lines.push('小計：'+fmt(c.sub));
-if(num(j.f4))lines.push('差額：'+fmt(j.f4));
-if(num(j.f5))lines.push('代墊：'+fmt(j.f5));
-lines.push('合計：'+fmt(c.total));
-if(waiting.length){lines.push('──────','待結算加班（未計入合計）');waiting.forEach(o=>lines.push((validDate(o.date)?md(o.date):'日期未填')+' '+clean(o.place)+'×'+fmt(pos(o.n))+'：'+fmt(otAmount(o))));}
-});
-let prev=num($('previous').value),received=pos($('received').value),available=prev+received,paid=$('paid').value===''?total:pos($('paid').value),balance=available-paid;
-set('people','今日總人數：'+fmt(people)+'人');set('locations',locations?'今日地點總工數：'+fmt(locations)+'工':'');set('overtime',ot?'今日加班工數：'+fmt(ot)+'工':'');set('total','今日總合計：'+fmt(total));
-set('prevTitle',md(pd)+' 前次結餘');set('prevLabel',md(pd)+' 剩餘金額');set('prevMode',autoPrevious?(prior?'✓ 已自動帶入前次結餘':'尚無前次紀錄，可手動輸入'):'目前使用手動金額');
-set('topPrev',fmt(prev)+' 元');set('available','總剩餘：'+fmt(available));set('unpaid',total===paid?'':total>paid?'尚未支付：'+fmt(total-paid):'超額支付：'+fmt(paid-total));
-['balance','topBalance'].forEach(id=>{set(id,fmt(balance)+' 元');$(id).className='balance'+(balance<0?' negative':'')});
-if(active>1)lines.push('','今日總人數：'+fmt(people)+'人','今日總合計：'+fmt(total));
-lines.push('──────');
-if(prio
+const rows=otRows(j,d).filter(o=>pos(o.n)||clean(o.place)),due=rows.filter(o=>included(o,d)),waiting=rows.filter(o=>!include
