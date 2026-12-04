@@ -93,6 +93,7 @@ ${field('name','領款人／工頭','text','','例如：阿文')}
 <div class="gold locTotal"></div><small>地點工數只記錄人員分配，不重複計費。</small><hr>
 ${[0,1,2].map(i=>wages(i,types[i]+'人數')).join('')}
 <div class="panel"><h2>加班明細</h2>
+${field('otDate','加班日期','date','','')}
 <div class="places">${field('otPlace','加班地點','text','','例如：林口')}${field('n3','加班工數','number')}</div>
 ${field('p3','加班單價','number',1800)}
 <div class="gold otPay"></div>
@@ -126,9 +127,15 @@ if(head)lines.push(head);
 let p1=locText(j.place,j.placeCount);if(p1)lines.push(p1);
 let p2=locText(j.place2,j.placeCount2);if(p2)lines.push(p2);
 let p3=locText(j.place3,j.placeCount3);if(p3)lines.push(p3);
-for(let k=0;k<3;k++){let n=pos(j['n'+k]);if(n)lines.push(types[k]+fmt(n)+'人')}
-if(c.ot)lines.push('加班：'+clean(j.otPlace)+fmt(c.ot)+'工');
+for(let k=0;k<3;k++){let n=pos(j['n'+k]);if(n)lines.push('今日'+types[k]+'共'+fmt(n)+'人')}
+if(c.ot){
+lines.push('---------------');
+if(validDate(j.otDate))lines.push(Number(j.otDate.slice(5,7))+'/'+Number(j.otDate.slice(8,10)));
+else lines.push('加班日期未填');
+lines.push('加班：'+clean(j.otPlace)+fmt(c.ot)+'工','加班共'+fmt(c.ot)+'人','--------------');
+}
 if(c.count)lines.push('總人數：'+fmt(c.count)+'人');
+if(c.ot)lines.push('加班人數'+fmt(c.ot)+'人');
 for(let k=0;k<3;k++){let n=pos(j['n'+k]),p=pos(j['p'+k]??prices[k]);if(n)lines.push(p+'×'+n+'（'+fmt(n*p)+'）')}
 if(c.ot)lines.push(pos(j.p3??1800)+'×'+c.ot+'（'+fmt(c.otPay)+'）');
 fees.slice(0,4).forEach((f,k)=>{if(num(j['f'+k]))lines.push(f+'：'+fmt(j['f'+k]))});
