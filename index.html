@@ -11,7 +11,7 @@
 </head>
 <body>
 <main>
-<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.8</small></header>
+<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.9</small></header>
 <section>
 <label>派工日期<input type="date" id="date"></label>
 <div class="panel"><small id="prevTitle"></small><div class="total" id="topPrev"></div><small>今日結餘</small><div class="balance" id="topBalance"></div></div>
@@ -57,7 +57,7 @@ function validDate(d){return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&
 function priorDate(d){return Object.keys(records).filter(x=>x<d).sort().pop()}
 function status(t,error=false){set('status',t);$('status').style.color=error?'#ffad86':'#8ddb9c'}
 function countOT(j){return [true,'true','1'].includes(j.countOvertime)}
-function locCount(j){return pos(j.placeCount)+pos(j.placeCount2)}
+function locCount(j){return pos(j.placeCount)+pos(j.placeCount2)+pos(j.placeCount3)}
 function locText(p,n){return clean(p)?clean(p)+(pos(n)?'×'+fmt(pos(n)):''):''}
 function calc(j){
 let regular=0,wage=0;
@@ -89,6 +89,7 @@ ${field('name','領款人／工頭','text','','例如：阿文')}
 <label>班別<select data-k="shift"><option>日間</option><option>夜間</option></select></label>
 <div class="places">${field('place','工程地點（一）','text','','例如：旅館')}${field('placeCount','工數','number')}</div>
 <div class="places">${field('place2','工程地點（二）','text','','例如：林口')}${field('placeCount2','工數','number')}</div>
+<div class="places">${field('place3','工程地點（三）','text','','第三個工作地點（選填）')}${field('placeCount3','工數','number')}</div>
 <div class="gold locTotal"></div><small>地點工數只記錄人員分配，不重複計費。</small><hr>
 ${[0,1,2].map(i=>wages(i,types[i]+'人數')).join('')}
 <div class="panel"><h2>加班明細</h2>
@@ -105,8 +106,8 @@ if(!loading&&save)saveDay();
 }
 function removeJob(btn){if(!confirm('確定刪除此派工項目？'))return;btn.closest('.job').remove();if(!$('jobs').children.length)addJob({},false);saveDay()}
 function getJobs(){return [...document.querySelectorAll('.job')].map(box=>{let j={};box.querySelectorAll('[data-k]').forEach(el=>j[el.dataset.k]=el.type==='checkbox'?el.checked:el.value);return j})}
-function activeJob(j){let c=calc(j);return !!(clean(j.name)||clean(j.place)||clean(j.place2)||clean(j.otPlace)||locCount(j)||c.count||c.ot||fees.some((f,i)=>num(j['f'+i])))}
-function warnings(j,c){let w=[];if(pos(j.placeCount)&&!clean(j.place))w.push('請填寫工程地點（一）');if(pos(j.placeCount2)&&!clean(j.place2))w.push('請填寫工程地點（二）');if((clean(j.placeCount)!==''||clean(j.placeCount2)!=='')&&Math.abs(locCount(j)-c.regular)>0.000001)w.push('一般地點工數與派工人數不同，請核對');if(c.ot&&!clean(j.otPlace))w.push('請填寫加班地點');if(clean(j.otPlace)&&!c.ot)w.push('請確認加班工數');return w}
+function activeJob(j){let c=calc(j);return !!(clean(j.name)||clean(j.place)||clean(j.place2)||clean(j.place3)||clean(j.otPlace)||locCount(j)||c.count||c.ot||fees.some((f,i)=>num(j['f'+i])))}
+function warnings(j,c){let w=[];if(pos(j.placeCount)&&!clean(j.place))w.push('請填寫工程地點（一）');if(pos(j.placeCount2)&&!clean(j.place2))w.push('請填寫工程地點（二）');if(pos(j.placeCount3)&&!clean(j.place3))w.push('請填寫工程地點（三）');if((clean(j.placeCount)!==''||clean(j.placeCount2)!==''||clean(j.placeCount3)!=='')&&Math.abs(locCount(j)-c.regular)>0.000001)w.push('一般地點工數與派工人數不同，請核對');if(c.ot&&!clean(j.otPlace))w.push('請填寫加班地點');if(clean(j.otPlace)&&!c.ot)w.push('請確認加班工數');return w}
 function update(){
 if(loading)return;
 let d=currentDate,prior=priorDate(d),pd=autoPrevious&&prior?prior:yesterday(d);
@@ -124,6 +125,7 @@ let head=clean(j.name)?clean(j.name)+'（'+j.shift+'）':'';
 if(head)lines.push(head);
 let p1=locText(j.place,j.placeCount);if(p1)lines.push(p1);
 let p2=locText(j.place2,j.placeCount2);if(p2)lines.push(p2);
+let p3=locText(j.place3,j.placeCount3);if(p3)lines.push(p3);
 for(let k=0;k<3;k++){let n=pos(j['n'+k]);if(n)lines.push(types[k]+fmt(n)+'人')}
 if(c.ot)lines.push('加班：'+clean(j.otPlace)+fmt(c.ot)+'工');
 if(c.count)lines.push('總人數：'+fmt(c.count)+'人');
