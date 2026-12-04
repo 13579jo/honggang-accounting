@@ -148,7 +148,7 @@ if(c.ot)lines.push(pos(j.p3??1800)+'×'+c.ot+'（'+fmt(c.otPay)+'）');
 if(!num(j[k]))return;
 if(k==='f1'||k==='f3'){lines.push(label+'：'+fmt(j[k]));return;}
 let feeDate=validDate(j[k+'Date'])?j[k+'Date']:d;
-lines.push(md(feeDate)+' '+(clean(j[k+'Place'])||'')+label+'：'+fmt(j[k]));
+lines.push(md(feeDate),(clean(j[k+'Place'])||'')+label+'：'+fmt(j[k]));
 });
 lines.push('小計：'+fmt(c.sub));
 if(num(j.f4))lines.push('差額：'+fmt(j.f4));
