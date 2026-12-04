@@ -11,7 +11,7 @@
 </head>
 <body>
 <main>
-<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.9</small></header>
+<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.8</small></header>
 <section>
 <label>派工日期<input type="date" id="date"></label>
 <div class="panel"><small id="prevTitle"></small><div class="total" id="topPrev"></div><small>今日結餘</small><div class="balance" id="topBalance"></div></div>
@@ -89,7 +89,7 @@ ${field('name','領款人／工頭','text','','例如：阿文')}
 <label>班別<select data-k="shift"><option>日間</option><option>夜間</option></select></label>
 <div class="places">${field('place','工程地點（一）','text','','例如：旅館')}${field('placeCount','工數','number')}</div>
 <div class="places">${field('place2','工程地點（二）','text','','例如：林口')}${field('placeCount2','工數','number')}</div>
-<div class="places">${field('place3','工程地點（三）','text','','第三個工作地點（選填）')}${field('placeCount3','工數','number')}</div>
+<div class="places">${field('place3','工程地點（三）','text','','例如：倉庫')}${field('placeCount3','工數','number')}</div>
 <div class="gold locTotal"></div><small>地點工數只記錄人員分配，不重複計費。</small><hr>
 ${[0,1,2].map(i=>wages(i,types[i]+'人數')).join('')}
 <div class="panel"><h2>加班明細</h2>
