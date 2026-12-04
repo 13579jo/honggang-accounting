@@ -64,6 +64,7 @@ let regular=0,wage=0;
 for(let i=0;i<3;i++){let n=pos(j['n'+i]);regular+=n;wage+=n*pos(j['p'+i]??prices[i])}
 let ot=pos(j.n3),otPay=ot*pos(j.p3??1800),sub=wage+otPay;
 for(let i=0;i<4;i++)sub+=num(j['f'+i]);
+sub+=num(j.f0b)+num(j.f2b);
 return {regular,count:regular+(countOT(j)?ot:0),ot,otPay,sub,total:sub+num(j.f4)+num(j.f5)};
 }
 function totalOf(jobs){return jobs.reduce((s,j)=>s+calc(j).total,0)}
@@ -82,6 +83,7 @@ function field(k,label,type='text',value='',hint='0'){
 return `<label>${label}<input data-k="${k}" type="${type}" ${type==='number'?'min="0" step="any" inputmode="decimal"':''} value="${value}" placeholder="${hint}"></label>`;
 }
 function wages(i,label){return `<div class="grid">${field('n'+i,label,'number')}${field('p'+i,'單價','number',prices[i])}</div>`}
+function expenseRow(k,label,date){return `<div class="panel"><h2>${label}</h2>${field(k+'Date','費用日期','date',date,'')}<div class="places">${field(k+'Place','地點','text','','例如：旅館')}<label>金額<input data-k="${k}" type="number" step="any" inputmode="decimal" placeholder="0"></label></div></div>`}
 function addJob(data={},save=true){
 let box=document.createElement('div');box.className='job';
 box.innerHTML=`<h2>派工明細</h2>
@@ -99,7 +101,11 @@ ${field('p3','加班單價','number',1800)}
 <div class="gold otPay"></div>
 <label class="check"><input type="checkbox" data-k="countOvertime">加班為新增人員，計入總人數</label><small>原派工人員加班不用勾選。</small></div>
 <div class="warn jobWarning"></div>
-<div class="grid">${fees.map((f,i)=>`<label>${f}<input data-k="f${i}" type="number" step="any" inputmode="decimal" placeholder="0"></label>`).join('')}</div>
+${expenseRow('f0','車資（一）',currentDate)}
+${expenseRow('f0b','車資（二）',currentDate)}
+${expenseRow('f2','餐費（一）',currentDate)}
+${expenseRow('f2b','餐費（二）',currentDate)}
+<div class="grid">${[1,3,4,5].map(i=>`<label>${fees[i]}<input data-k="f${i}" type="number" step="any" inputmode="decimal" placeholder="0"></label>`).join('')}</div>
 <div class="total subtotal"></div><button class="red" onclick="removeJob(this)">刪除此派工項目</button>`;
 $('jobs').appendChild(box);
 box.querySelectorAll('[data-k]').forEach(el=>{let v=data[el.dataset.k];if(el.type==='checkbox')el.checked=countOT(data);else if(v!=null)el.value=v});
@@ -107,8 +113,8 @@ if(!loading&&save)saveDay();
 }
 function removeJob(btn){if(!confirm('確定刪除此派工項目？'))return;btn.closest('.job').remove();if(!$('jobs').children.length)addJob({},false);saveDay()}
 function getJobs(){return [...document.querySelectorAll('.job')].map(box=>{let j={};box.querySelectorAll('[data-k]').forEach(el=>j[el.dataset.k]=el.type==='checkbox'?el.checked:el.value);return j})}
-function activeJob(j){let c=calc(j);return !!(clean(j.name)||clean(j.place)||clean(j.place2)||clean(j.place3)||clean(j.otPlace)||locCount(j)||c.count||c.ot||fees.some((f,i)=>num(j['f'+i])))}
-function warnings(j,c){let w=[];if(pos(j.placeCount)&&!clean(j.place))w.push('請填寫工程地點（一）');if(pos(j.placeCount2)&&!clean(j.place2))w.push('請填寫工程地點（二）');if(pos(j.placeCount3)&&!clean(j.place3))w.push('請填寫工程地點（三）');if((clean(j.placeCount)!==''||clean(j.placeCount2)!==''||clean(j.placeCount3)!=='')&&Math.abs(locCount(j)-c.regular)>0.000001)w.push('一般地點工數與派工人數不同，請核對');if(c.ot&&!clean(j.otPlace))w.push('請填寫加班地點');if(clean(j.otPlace)&&!c.ot)w.push('請確認加班工數');return w}
+function activeJob(j){let c=calc(j);return !!(clean(j.name)||clean(j.place)||clean(j.place2)||clean(j.place3)||clean(j.otPlace)||locCount(j)||c.count||c.ot||fees.some((f,i)=>num(j['f'+i]))||num(j.f0b)||num(j.f2b))}
+function warnings(j,c){let w=[];if(pos(j.placeCount)&&!clean(j.place))w.push('請填寫工程地點（一）');if(pos(j.placeCount2)&&!clean(j.place2))w.push('請填寫工程地點（二）');if(pos(j.placeCount3)&&!clean(j.place3))w.push('請填寫工程地點（三）');if((clean(j.placeCount)!==''||clean(j.placeCount2)!==''||clean(j.placeCount3)!=='')&&Math.abs(locCount(j)-c.regular)>0.000001)w.push('一般地點工數與派工人數不同，請核對');if(c.ot&&!clean(j.otPlace))w.push('請填寫加班地點');if(clean(j.otPlace)&&!c.ot)w.push('請確認加班工數');[['f0','車資（一）'],['f0b','車資（二）'],['f2','餐費（一）'],['f2b','餐費（二）']].forEach(([k,label])=>{if(num(j[k])&&!clean(j[k+'Place']))w.push('請填寫'+label+'地點')});return w}
 function update(){
 if(loading)return;
 let d=currentDate,prior=priorDate(d),pd=autoPrevious&&prior?prior:yesterday(d);
@@ -129,16 +135,21 @@ let p2=locText(j.place2,j.placeCount2);if(p2)lines.push(p2);
 let p3=locText(j.place3,j.placeCount3);if(p3)lines.push(p3);
 for(let k=0;k<3;k++){let n=pos(j['n'+k]);if(n)lines.push('今日'+types[k]+'共'+fmt(n)+'人')}
 if(c.ot){
-lines.push('---------------');
+lines.push('──────');
 if(validDate(j.otDate))lines.push(Number(j.otDate.slice(5,7))+'/'+Number(j.otDate.slice(8,10)));
 else lines.push('加班日期未填');
-lines.push('加班：'+clean(j.otPlace)+fmt(c.ot)+'工','加班共'+fmt(c.ot)+'人','--------------');
+lines.push('加班：'+clean(j.otPlace)+fmt(c.ot)+'工','加班共'+fmt(c.ot)+'人','──────');
 }
 if(c.count)lines.push('總人數：'+fmt(c.count)+'人');
 if(c.ot)lines.push('加班人數'+fmt(c.ot)+'人');
 for(let k=0;k<3;k++){let n=pos(j['n'+k]),p=pos(j['p'+k]??prices[k]);if(n)lines.push(p+'×'+n+'（'+fmt(n*p)+'）')}
 if(c.ot)lines.push(pos(j.p3??1800)+'×'+c.ot+'（'+fmt(c.otPay)+'）');
-fees.slice(0,4).forEach((f,k)=>{if(num(j['f'+k]))lines.push(f+'：'+fmt(j['f'+k]))});
+[['f0','車費'],['f0b','車費'],['f1','捷運費'],['f2','餐費'],['f2b','餐費'],['f3','其他費用']].forEach(([k,label])=>{
+if(!num(j[k]))return;
+if(k==='f1'||k==='f3'){lines.push(label+'：'+fmt(j[k]));return;}
+let feeDate=validDate(j[k+'Date'])?j[k+'Date']:d;
+lines.push(md(feeDate)+' '+(clean(j[k+'Place'])||'')+label+'：'+fmt(j[k]));
+});
 lines.push('小計：'+fmt(c.sub));
 if(num(j.f4))lines.push('差額：'+fmt(j.f4));
 if(num(j.f5))lines.push('代墊：'+fmt(j.f5));
