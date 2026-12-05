@@ -11,7 +11,7 @@
 </head>
 <body>
 <main>
-<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 3.8</small></header>
+<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.8</small></header>
 <section>
 <label>派工日期<input type="date" id="date"></label>
 <div class="panel"><small id="prevTitle"></small><div class="total" id="topPrev"></div><small>今日結餘</small><div class="balance" id="topBalance"></div></div>
@@ -33,14 +33,14 @@
 <div class="panel"><small>今日結餘</small><div class="balance" id="balance"></div></div>
 <div id="status" role="status"></div>
 </section>
-<section><h2>LINE 訊息預覽</h2><textarea id="preview" readonly></textarea><button class="green" onclick="copyLine()">一鍵複製 LINE</button><button onclick="saveDay(true)">儲存今日紀錄</button></section>
+<section><h2>LINE 訊息預覽</h2><label>匯款日期（LINE 顯示用）<input type="date" id="linePaidDate"></label><textarea id="preview" readonly></textarea><button class="green" onclick="copyLine()">一鍵複製 LINE</button><button onclick="saveDay(true)">儲存今日紀錄</button></section>
 <section><h2>歷史紀錄</h2><select id="history" onchange="if(this.value)loadDay(this.value)"></select><button class="gray" onclick="loadDay(localDate())">返回今日帳務</button><button class="gray" onclick="backup()">備份全部資料</button><label>還原備份資料<input type="file" accept=".json,application/json" onchange="restore(event)"></label><small>資料只存在目前瀏覽器，不同手機及瀏覽器不會自動同步。請定期備份。</small></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const key='honggang-accounting-v1';
 const types=['小工','新進員工','打石工','加班'];
-const prices=[1800,1500,2000,1800];
+const prices=[1800,1500,3000,1800];
 const fees=['車費','捷運費','吃飯','其他費用','差額','代墊'];
 const num=v=>Number.isFinite(Number(v))?Number(v):0;
 const pos=v=>Math.max(0,num(v));
@@ -134,11 +134,11 @@ let p1=locText(j.place,j.placeCount);if(p1)lines.push(p1);
 let p2=locText(j.place2,j.placeCount2);if(p2)lines.push(p2);
 let p3=locText(j.place3,j.placeCount3);if(p3)lines.push(p3);
 for(let k=0;k<3;k++){let n=pos(j['n'+k]);if(n)lines.push('今日'+types[k]+'共'+fmt(n)+'人')}
+lines.push('_____________');
 if(c.ot){
-lines.push('──────');
 if(validDate(j.otDate))lines.push(Number(j.otDate.slice(5,7))+'/'+Number(j.otDate.slice(8,10)));
 else lines.push('加班日期未填');
-lines.push('加班：'+clean(j.otPlace)+fmt(c.ot)+'工','加班共'+fmt(c.ot)+'人','──────');
+lines.push('加班：'+clean(j.otPlace)+fmt(c.ot)+'工','加班共'+fmt(c.ot)+'人','_____________');
 }
 if(c.count)lines.push('總人數：'+fmt(c.count)+'人');
 if(c.ot)lines.push('加班人數'+fmt(c.ot)+'人');
@@ -148,7 +148,7 @@ if(c.ot)lines.push(pos(j.p3??1800)+'×'+c.ot+'（'+fmt(c.otPay)+'）');
 if(!num(j[k]))return;
 if(k==='f1'||k==='f3'){lines.push(label+'：'+fmt(j[k]));return;}
 let feeDate=validDate(j[k+'Date'])?j[k+'Date']:d;
-lines.push(md(feeDate)+' '+(clean(j[k+'Place'])||'')+label+'：'+fmt(j[k]));
+lines.push(md(feeDate),(clean(j[k+'Place'])||'')+label+'：'+fmt(j[k]));
 });
 lines.push('小計：'+fmt(c.sub));
 if(num(j.f4))lines.push('差額：'+fmt(j.f4));
@@ -161,13 +161,14 @@ set('prevTitle',md(pd)+' 前次結餘');set('prevLabel',md(pd)+' 剩餘金額');
 set('topPrev',fmt(prev)+' 元');set('available','總剩餘：'+fmt(available));set('unpaid',total===paid?'':total>paid?'尚未支付：'+fmt(total-paid):'超額支付：'+fmt(paid-total));
 ['balance','topBalance'].forEach(id=>{set(id,fmt(balance)+' 元');$(id).className='balance'+(balance<0?' negative':'')});
 if(active>1)lines.push('','今日總人數：'+fmt(people)+'人','今日總合計：'+fmt(total));
-lines.push('──────');
+lines.push('_____________');
 if(prior||$('previous').value!=='')lines.push(md(pd),'剩餘：'+fmt(prev));
 if(received)lines.push(md(d),'收到：'+fmt(received),'總剩餘：'+fmt(available));
 let names=[...new Set(jobs.filter(activeJob).map(j=>clean(j.name)).filter(Boolean))];
-if(paid)lines.push(md(d),'匯'+(names.length===1?names[0]:'款')+'：'+fmt(paid));
+let linePaidDate=validDate($('linePaidDate').value)?$('linePaidDate').value:d;
+if(paid)lines.push(md(linePaidDate),'匯'+(names.length===1?names[0]:'款')+'：'+fmt(paid));
 lines.push(md(d),'結餘：'+fmt(balance));$('preview').value=lines.join('\n');
-return {jobs,previous:$('previous').value,received:$('received').value,paid:$('paid').value,autoPrevious,balance};
+return {jobs,previous:$('previous').value,received:$('received').value,paid:$('paid').value,autoPrevious,balance,linePaidDate};
 }
 function refreshHistory(){let s=$('history');s.innerHTML='';s.add(new Option('選擇歷史日期',''));Object.keys(records).sort().reverse().forEach(d=>s.add(new Option(d+'｜結餘 '+fmt(records[d].balance),d)));s.value=records[currentDate]?currentDate:''}
 function saveDay(notify=false){
@@ -179,15 +180,15 @@ try{localStorage.setItem(key,JSON.stringify(records));status('✓ 帳務已自�
 }
 function loadDay(d){
 if(!validDate(d))return;loading=true;currentDate=d;$('date').value=d;$('jobs').innerHTML='';let r=records[d];autoPrevious=r?r.autoPrevious!==false:true;
-$('previous').value=r?.previous??'';$('received').value=r?.received??'';$('paid').value=r?.paid??'';
+$('previous').value=r?.previous??'';$('received').value=r?.received??'';$('paid').value=r?.paid??'';$('linePaidDate').value=validDate(r?.linePaidDate)?r.linePaidDate:d;
 (r&&r.jobs.length?r.jobs:[{}]).forEach(j=>addJob(j,false));loading=false;update();refreshHistory();status(blocked?'舊資料讀取失敗，請先還原備份。':r?'已載入 '+md(d)+' 的紀錄':'新帳務，填寫後自動儲存',blocked);
 }
 function resetPrevious(){if(!autoPrevious&&!confirm('確定改用前次自動結餘？'))return;autoPrevious=true;saveDay()}
 async function copyLine(){update();let w=[...document.querySelectorAll('.jobWarning')].map(el=>el.textContent).filter(Boolean);if(w.length&&!confirm(w.join('\n')+'\n是否仍要複製？'))return;let saved=saveDay();try{await navigator.clipboard.writeText($('preview').value);alert(saved?'已儲存並複製，可以貼到 LINE':'已複製，但未能儲存，請先備份')}catch(e){$('preview').focus();$('preview').select();alert('請長按選取文字並複製')}}
 function backup(){try{let text=blocked?localStorage.getItem(key):JSON.stringify(records,null,2);if(text==null)throw Error();let url=URL.createObjectURL(new Blob([text],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='宏綱帳務備份-'+localDate()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){alert('無法備份資料')}}
 async function restore(e){let f=e.target.files[0];if(!f)return;let old=records;try{let data=JSON.parse(await f.text());if(!validRecords(data))throw Error();if(!confirm('還原備份？相同日期將被覆蓋。'))return;records=JSON.parse(JSON.stringify({...records,...data}));migrate();recalculate();localStorage.setItem(key,JSON.stringify(records));blocked=false;loadDay(currentDate);alert('還原完成')}catch(err){records=old;alert('備份格式錯誤或還原失敗')}finally{e.target.value=''}}
-document.addEventListener('input',e=>{if(loading)return;let el=e.target;if(el.id==='previous')autoPrevious=false;if(['previous','received','paid'].includes(el.id)||el.closest('.job'))saveDay()});
-document.addEventListener('change',e=>{if(!loading&&e.target.closest('.job')&&(e.target.type==='checkbox'||e.target.tagName==='SELECT'))saveDay()});
+document.addEventListener('input',e=>{if(loading)return;let el=e.target;if(el.id==='previous')autoPrevious=false;if(['previous','received','paid','linePaidDate'].includes(el.id)||el.closest('.job'))saveDay()});
+document.addEventListener('change',e=>{if(!loading&&(e.target.id==='linePaidDate'||(e.target.closest('.job')&&(e.target.type==='checkbox'||e.target.tagName==='SELECT'))))saveDay()});
 $('date').addEventListener('change',()=>{if(validDate($('date').value))loadDay($('date').value);else $('date').value=currentDate});
 loadDay(localDate());
 </script>
