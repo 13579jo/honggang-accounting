@@ -11,7 +11,7 @@
 </head>
 <body>
 <main>
-<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 2.8</small></header>
+<header><h1>宏綱團隊</h1><p>每日派工收支統計表</p><small>VERSION 3.8</small></header>
 <section>
 <label>派工日期<input type="date" id="date"></label>
 <div class="panel"><small id="prevTitle"></small><div class="total" id="topPrev"></div><small>今日結餘</small><div class="balance" id="topBalance"></div></div>
@@ -148,7 +148,7 @@ if(c.ot)lines.push(pos(j.p3??1800)+'×'+c.ot+'（'+fmt(c.otPay)+'）');
 if(!num(j[k]))return;
 if(k==='f1'||k==='f3'){lines.push(label+'：'+fmt(j[k]));return;}
 let feeDate=validDate(j[k+'Date'])?j[k+'Date']:d;
-lines.push(md(feeDate),(clean(j[k+'Place'])||'')+label+'：'+fmt(j[k]));
+lines.push(md(feeDate)+' '+(clean(j[k+'Place'])||'')+label+'：'+fmt(j[k]));
 });
 lines.push('小計：'+fmt(c.sub));
 if(num(j.f4))lines.push('差額：'+fmt(j.f4));
