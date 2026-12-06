@@ -163,7 +163,7 @@ set('topPrev',fmt(prev)+' 元');set('available','總剩餘：'+fmt(available));s
 if(active>1)lines.push('','今日總人數：'+fmt(people)+'人','今日總合計：'+fmt(total));
 lines.push('_____________');
 if(prior||$('previous').value!=='')lines.push(md(pd),'剩餘：'+fmt(prev));
-if(received)lines.push(md(d),'收到：'+fmt(received),'總剩餘：'+fmt(available));
+if(received)lines.push(md(d),'收到：'+fmt(received),'總剩餘：'+fmt(available),'_____________');
 let names=[...new Set(jobs.filter(activeJob).map(j=>clean(j.name)).filter(Boolean))];
 let linePaidDate=validDate($('linePaidDate').value)?$('linePaidDate').value:d;
 if(paid)lines.push(md(linePaidDate),'匯'+(names.length===1?names[0]:'款')+'：'+fmt(paid));
