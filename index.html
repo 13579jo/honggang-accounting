@@ -106,4 +106,114 @@ $('cloudSafeBackup').onclick=()=>{if(cloudRole==='admin')downloadJSON(book)};$('
 $('cloudResolve').onclick=async()=>{if(cloudRole!=='admin'||cloudBusy||!conflictDates.length)return;if(!confirm('採用雲端版本將替換衝突日期的本機正式紀錄及草稿；原本資料會另外保留在本機救援備份。若雲端缺少該日則不處理。確定？'))return;busy(true);try{const d=await api(cloudToken);const rows=verifyRemote(d);if(d.role!=='admin')throw Error('不是管理者');remoteRecords=rows;const p=mergePlan(book,rows),map=new Map(rows.map(x=>[x.date,x]));if(p.conflicts.some(k=>!map.has(k)))throw Error('雲端缺少已知紀錄，請先核對備份，不自動刪除或重建');if(p.conflicts.some(k=>!conflictDates.includes(k)))throw Error('新增衝突日期，請重新同步核對');if(localStorage.getItem(STORE)!==expectedRaw)throw Error('本機已被其他分頁修改');const rescue=STORE+'-conflict-'+Date.now();localStorage.setItem(rescue,JSON.stringify(book));downloadJSON(book);for(const k of p.conflicts){const x=map.get(k);p.next.records[k]=clone(x.record);p.next.cloudBase[k]=baseOf(x);delete p.next.drafts[k]}persistSwap(p.next);conflictDates=[];cloudBlocked=false;displayAdmin();msg('已採用雲端衝突紀錄，原本資料已另外備份。尚未上傳其他紀錄，請核對後按同步。')}catch(e){msg('未完成：'+e.message)}finally{busy(false)}};
 window.addEventListener('storage',e=>{if(e.key===STORE&&cloudRole==='admin'&&e.newValue!==expectedRaw){storageOK=false;cloudBlocked=true;displayAdmin();msg('另一分頁已修改帳務。為防覆蓋，已停止本分頁寫入。請備份後登出重開。')}});
 cloudView();
-</script></html>
+
+ </script>
+<!-- 會計專用報表介面：保留原有管理者及雲端同步程式 -->
+<script>
+(() => {
+  'use strict';
+  const adminMain = document.querySelector('main');
+  const panel = $('cloudPanel');
+  const canvas = $('report');
+  if (!adminMain || !panel || !canvas || typeof cloudView !== 'function' || typeof showAccountant !== 'function') {
+    console.error('會計介面補丁：版本不相容，未套用。');
+    return;
+  }
+  const canvasParent = canvas.parentNode;
+  const canvasNext = canvas.nextSibling;
+  const view = document.createElement('div');
+  view.id = 'accountantOnlyView';
+  view.hidden = true;
+  view.innerHTML = `
+    <header><h1>阿文團隊｜帳務報表</h1><p class="quiet compact">會計查閱專區｜唯讀</p></header>
+    <section><h2>歷史帳務</h2><label for="accountantDate">選擇報表日期</label><select id="accountantDate"></select></section>
+    <section><h2>每日彩色報表</h2><p id="accountantReportNote" class="quiet" role="status"></p><div id="accountantCanvasHost"></div></section>
+    <section><h2>每月統計</h2><label for="accountantMonth">選擇月份（YYYY-MM）</label><select id="accountantMonth"></select><div id="accountantTotals"></div><p class="quiet">僅統計已正式儲存的帳務。</p></section>
+    <button id="accountantLogout" type="button" class="secondary">登出</button>`;
+  const style = document.createElement('style');
+  style.textContent = '#accountantOnlyView{max-width:680px;margin:auto;padding:16px}#accountantOnlyView[hidden],#cloudPanel[hidden],#accountantOnlyView [hidden]{display:none!important}#accountantOnlyView #accountantLogout{width:100%;margin-top:6px}';
+  document.head.append(style);
+  adminMain.after(view);
+  // 此區只使用伺服器確認後的正式帳務，不取本機資料或草稿。
+  let reportRows = new Map();
+  const dateSelect = $('accountantDate');
+  const monthSelect = $('accountantMonth');
+  const note = $('accountantReportNote');
+  const totals = $('accountantTotals');
+  const baseView = cloudView;
+  cloudView = function() {
+    baseView();
+    const isAccountant = cloudRole === 'accountant';
+    view.hidden = !isAccountant;
+    view.inert = cloudBusy;
+    panel.hidden = isAccountant;
+    if (isAccountant) {
+      adminMain.hidden = true;
+      adminMain.inert = true;
+      $('accountantCanvasHost').append(canvas);
+    } else if (canvas.parentNode !== canvasParent) {
+      canvasParent.insertBefore(canvas, canvasNext);
+      reportRows.clear();
+      dateSelect.replaceChildren(); monthSelect.replaceChildren();
+      totals.replaceChildren(); note.textContent = '';
+      canvas.width = canvas.width; // 清除已登出的報表畫面
+    }
+  };
+  function renderReport() {
+    canvas.hidden = true;
+    const d = reportRows.get(dateSelect.value);
+    note.textContent = d ? '正式報表｜' + dateSelect.value : '目前沒有已正式儲存的報表。';
+    if (!d) { canvas.width = canvas.width; return; }
+    try {
+      draw(d); // 原彩色報表函式，使用正式紀錄，避免用輸入欄位重新計算。
+      canvas.hidden = false;
+    } catch (err) {
+      canvas.width = canvas.width;
+      note.textContent = '此日期報表暫時無法顯示，請聯絡管理者。';
+    }
+  }
+  function renderMonth() {
+    const month = monthSelect.value;
+    const rows = [...reportRows].filter(([k]) => k.startsWith(month + '-')).map(([,r]) => r);
+    const sum = key => rows.reduce((a,r) => a + r[key], 0);
+    const fields = [
+      ['已儲存天數', rows.length + ' 天'], ['收款', money(sum('received'))],
+      ['派工人次', fmt(sum('people')) + ' 人次'], ['加班人次', fmt(sum('otCount')) + ' 人次'],
+      ['工資', money(sum('wages'))], ['加班費', money(sum('otCost'))],
+      ['其他費用', money(sum('expenseTotal'))], ['總支出', money(sum('spending'))]
+    ];
+    totals.replaceChildren(...fields.map(([label,value]) => {
+      const row = document.createElement('div'); row.className = 'row';
+      const name = document.createElement('span'); name.textContent = label;
+      const amount = document.createElement('strong'); amount.style.textAlign = 'right'; amount.textContent = value;
+      row.append(name, amount); return row;
+    }));
+  }
+  showAccountant = function(rows) {
+    reportRows = new Map(rows.map(x => [x.date, clone(x.record)]));
+    book = {records: Object.fromEntries(reportRows), drafts: {}, legacy: {}};
+    activeKey = ''; state = null; readonly = true;
+    // 清除畫面中的舊輸入值，但不清除或寫入管理者的本機儲存。
+    for (const id of inputs) { $(id).value = ''; $(id).disabled = true; }
+    for (const id of ['commit','restore','backup','share','download','copyLine']) $(id).disabled = true;
+    const keys = [...reportRows.keys()].sort().reverse();
+    const months = [...new Set(keys.map(k => k.slice(0,7)))];
+    dateSelect.replaceChildren(...keys.map(k => new Option(k,k)));
+    monthSelect.replaceChildren(...months.map(m => new Option(m,m)));
+    if (!keys.length) dateSelect.add(new Option('尚無正式報表',''));
+    if (!months.length) monthSelect.add(new Option('尚無正式月份',''));
+    dateSelect.disabled = !keys.length; monthSelect.disabled = !months.length;
+    cloudView(); renderReport(); renderMonth();
+  };
+  dateSelect.addEventListener('change', () => {
+    renderReport();
+    if (dateSelect.value) { monthSelect.value = dateSelect.value.slice(0,7); renderMonth(); }
+  });
+  monthSelect.addEventListener('change', renderMonth);
+  // 避免會計的篩選操作被原有管理者輸入監聽器當成草稿編輯。
+  for (const type of ['input','focusout','change']) view.addEventListener(type, e => e.stopPropagation());
+  $('accountantLogout').onclick = () => $('cloudExit').click();
+  cloudView();
+})();
+</script>
+</html>
