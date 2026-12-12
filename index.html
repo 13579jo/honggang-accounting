@@ -216,4 +216,70 @@ cloudView();
   cloudView();
 })();
 </script>
+
+<!-- 會計報表匯出：僅限已同步的正式報表，不變更帳務 -->
+<script>
+(() => {
+  'use strict';
+  const view = $('accountantOnlyView'), host = $('accountantCanvasHost');
+  const date = $('accountantDate'), canvas = $('report');
+  if (!view || !host || !date || !canvas || $('accountantExportButtons')) return;
+  const box = document.createElement('div');
+  box.id = 'accountantExportButtons';
+  box.innerHTML = '<div class="buttons"><button id="accountantPNG" type="button" class="secondary" disabled>下載單張 PNG 圖片</button><button id="accountantLINE" type="button" class="secondary" disabled>複製 LINE 文字</button></div><p class="quiet" id="accountantExportStatus" role="status">可下載正式報表圖片，或複製文字到 LINE。</p>';
+  host.after(box);
+  const png = $('accountantPNG'), line = $('accountantLINE'), tip = $('accountantExportStatus');
+  const defaultTip = '可下載正式報表圖片，或複製文字到 LINE。';
+  function selected() {
+    if (cloudRole !== 'accountant' || cloudBusy || view.hidden || canvas.hidden || canvas.parentNode !== host) return null;
+    const key = date.value;
+    const d = remoteRecords.find(x => x.date === key)?.record;
+    if (!d || !Array.isArray(d.errors) || d.errors.length || !['places','workers','ot','expenses'].every(k => Array.isArray(d[k]))) return null;
+    return {key,d};
+  }
+  function update() { png.disabled = line.disabled = !selected(); }
+  function reset() { tip.textContent = defaultTip; update(); }
+  date.addEventListener('change', reset);
+  new MutationObserver(update).observe(canvas, {attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(update).observe(view, {attributes:true,attributeFilter:['hidden','inert']});
+  png.onclick = () => {
+    const item = selected(); if (!item) return;
+    try {
+      canvas.toBlob(b => {
+        const current = selected();
+        if (!current || current.key !== item.key || current.d !== item.d) return;
+        if (!b) { tip.textContent = '圖片產生失敗，請再試一次。'; return; }
+        const url = URL.createObjectURL(b), a = document.createElement('a');
+        a.href = url; a.download = '阿文派工報表-' + item.key + '.png';
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        tip.textContent = '已提出 PNG 下載，請確認裝置的下載位置。';
+      }, 'image/png');
+    } catch { tip.textContent = '圖片下載失敗，請再試一次。'; }
+  };
+  function lineText(d) {
+    const lines=[d.day+' 阿文（日間）',...d.places.filter(x=>x.n).map(x=>x.name+'×'+x.n),...d.workers.filter(x=>x.n).map(x=>x.name+x.n+'人 '+fmt(x.price)+'×'+x.n+'（'+fmt(x.price*x.n)+'）'),...d.ot.filter(x=>x.n).map(x=>x.date+' 加班：'+x.name+'×'+x.n+'（'+fmt(x.n*1800)+'）'),...d.expenses.filter(x=>x.n).map(x=>[x.date,x.name,x.type].filter(Boolean).join(' ')+'：'+fmt(x.n)),...(d.passes?['月票：'+fmt(d.passes*1200)]:[]),'今日總人數：'+d.people+'人','合計：'+fmt(d.spending),'────────────','昨日剩餘：'+fmt(d.prev),...(d.received?[d.rd+' 收到：'+fmt(d.received)]:[]),'總剩餘：'+fmt(d.total),d.day+' 匯阿文：'+fmt(d.spending),d.day+' 結餘：'+fmt(d.balance)];
+    return lines.join('\n');
+  }
+  line.onclick = async () => {
+    const item = selected(); if (!item) return;
+    const text = lineText(item.d);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (selected()?.d === item.d) tip.textContent = '已複製 LINE 文字。';
+    } catch {
+      const current = selected(); if (!current || current.key !== item.key || current.d !== item.d) return;
+      const a = document.createElement('textarea');
+      a.value = text; a.readOnly = true; a.rows = 10; a.style.width = '100%';
+      a.setAttribute('aria-label','報表文字（可手動複製）');
+      tip.replaceChildren('若無法自動複製，請長按下方文字並選擇全選、複製。', a);
+      a.focus(); a.select();
+      try { if (document.execCommand('copy')) tip.textContent = '已複製 LINE 文字。'; } catch {}
+    }
+  };
+  const originalView = cloudView;
+  cloudView = function() { originalView(); if (cloudRole !== 'accountant') reset(); else update(); };
+  update();
+})();
+</script>
 </html>
