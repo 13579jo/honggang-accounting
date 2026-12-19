@@ -446,5 +446,124 @@ cloudView();
 
 
 
+<!-- 加班明細專用配色 -->
+<style>
+.ot-warm {
+  background:#fffaf5;
+  border:1px solid #e5b58e;
+  border-top:4px solid #bd713b!important;
+}
+.ot-warm summary,
+.ot-warm .fold-amount,
+.ot-warm .fold-hint {
+  color:#a04b20!important;
+}
+.ot-warm .sum {
+  background:#fce4d0;
+  color:#884520;
+}
+.ot-warm input {
+  border-color:#dfc1a8;
+}
+.ot-warm strong {
+  color:#a04b20;
+}
+</style>
+
+<script>
+(() => {
+  const panel=$('overtime')?.closest('section');
+  if(panel) panel.classList.add('ot-warm');
+
+  const originalDraw=draw;
+
+  draw=function(d){
+    originalDraw(d);
+
+    const ot=d.ot.filter(v=>v.n);
+    if(!ot.length)return;
+
+    const canvas=$('report');
+    if(canvas.width!==1080)return;
+
+    const c=canvas.getContext('2d');
+    const p=10,g=6,cw=257,cardH=57;
+    const startY=139;
+    let i=d.places.filter(v=>v.n).length
+      +(d.people?1:0)
+      +d.workers.filter(v=>v.n).length
+      +(d.wages?1:0);
+
+    c.save();
+    c.setTransform(2,0,0,2,0,0);
+
+    function text(v,x,y,size,weight,max){
+      c.fillStyle='#a04b20';
+      c.textAlign='left';
+      c.textBaseline='middle';
+      do{
+        c.font=weight+' '+size+
+          'px "Microsoft JhengHei",system-ui,sans-serif';
+        if(c.measureText(String(v)).width<=max
+          ||size<=11)break;
+        size--;
+      }while(true);
+      c.fillText(String(v),x,y,max);
+    }
+
+    function card(label,detail,value,bg){
+      const x=p+(i%2)*(cw+g);
+      const y=startY+Math.floor(i/2)*(cardH+g);
+      c.fillStyle=bg;
+      c.strokeStyle='#dfb48f';
+      c.lineWidth=1;
+      c.beginPath();
+      c.roundRect(x,y,cw,cardH,5);
+      c.fill();
+      c.stroke();
+
+      text(label,x+8,y+14,17,700,cw-16);
+
+      if(detail){
+        text(detail,x+8,y+39,17,500,cw*.52-10);
+        const dw=Math.min(
+          c.measureText(detail).width,cw*.52-10
+        );
+        const vx=x+8+dw+12;
+        text(value,vx,y+39,25,750,x+cw-8-vx);
+      }else{
+        text(value,x+8,y+39,28,750,cw-16);
+      }
+      i++;
+    }
+
+    ot.forEach(v=>{
+      const extra=v.cost!==undefined;
+      const label='加班 '+v.date+
+        (extra?'｜'+(v.shifts??1)+'班 '+v.hours+'時':'');
+      const cost=extra?v.cost:v.n*1800;
+
+      card(
+        label,
+        v.name+' × '+v.n+' 人',
+        fmt(cost),
+        '#fce4d0'
+      );
+    });
+
+    if(ot.length>1){
+      card('加班小計','',fmt(d.otCost),'#f5ccaa');
+    }
+    c.restore();
+  };
+
+  if(typeof state!=='undefined'&&state)draw(state);
+})();
+</script>
+
+
+
+
+ 
  
 </html>
