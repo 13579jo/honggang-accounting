@@ -407,5 +407,51 @@ cloudView();
 </script>
 
 
+<!-- 第一組阿文加班預設；其他兩組及歷史帳務保留 -->
+<script>
+(() => {
+  if (!$('ob0') || $('otAwenConfig')) return;
+  const marker=document.createElement('span');marker.id='otAwenConfig';marker.hidden=true;$('overtime').append(marker);
+  const note=$('overtime').previousElementSibling;
+  if(note)note.textContent='第一組阿文：一工 2,000、時薪 500；第二、三組其他人：一工 1,800、時薪 450。未填人數不計費，舊紀錄保留原費率。';
+  function label(id,value){const el=document.querySelector('label[for="'+id+'"]');if(el)el.textContent=value}
+  label('on1','其他人數');label('on2','其他人數');
+  const previousCompute=compute;
+  compute=function(){
+    const old=book.records[activeKey]?.ot?.[0];
+    const saved=old&&old.n>0?old:null;
+    const awen=!saved||saved.awen===true;
+    const base=saved?(saved.base??1800):2000;
+    const rate=saved?(saved.rate??450):500;
+    const count=Number($('on0').value)||0;
+    label('on0',awen?'阿文（填1）':'原紀錄人數');
+    $('ob0').placeholder=String(base);
+    $('or0').placeholder=String(rate);
+    const b=$('ob0').value,r=$('or0').value;
+    const validAwenCount=!awen||count<=1;
+    const use=count>0&&validAwenCount&&(awen||Object.prototype.hasOwnProperty.call(saved||{},'cost'));
+    try{
+      if(use&&!b.trim())$('ob0').value=String(base);
+      if(use&&!r.trim())$('or0').value=String(rate);
+      const d=previousCompute();
+      if(awen&&count===1&&d.ot[0]){
+        d.ot[0].awen=true;
+        if(d.ot[0].name&&!d.ot[0].name.endsWith('（阿文）'))d.ot[0].name+='（阿文）';
+      }
+      if(!validAwenCount){
+        d.errors=[...new Set([...d.errors,'第一組阿文請填 1 人，其他人請填第二、三組'])];
+        $('mismatch').hidden=false;set('mismatch',d.errors.join('；'));
+      }
+      return d;
+    }finally{$('ob0').value=b;$('or0').value=r}
+  };
+  if(activeKey)refresh();
+})();
+</script>
+
+
+
+
+ 
  
 </html>
