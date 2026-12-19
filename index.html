@@ -285,7 +285,7 @@ cloudView();
 
 
 
-<!-- 加班明細升級：只增加一工單價、額外時數、時薪 -->
+<!-- 加班明細整合版：阿文2000/500，其他人1800/450，班數與時數及圖片同步 -->
 <script>
 (() => {
   'use strict';
@@ -294,16 +294,16 @@ cloudView();
     set('cloudMessage','已安裝上一版晚班框架。請先保留帳務，聯絡管理者確認後再更新。');
     return;
   }
-  const rows=[0,1,2], ids=rows.flatMap(i=>['ob'+i,'oh'+i,'or'+i]);
+  const rows=[0,1,2], ids=rows.flatMap(i=>['ob'+i,'os'+i,'oh'+i,'or'+i]);
   const style=document.createElement('style');
   style.textContent='#overtime .otExtra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:4px 0}#overtime .otExtra label{font-size:12px}#overtime .otExtra input{padding:8px 6px}#overtime .otExtra+ .quiet{margin-bottom:10px}';
   document.head.append(style);
   const note=$('overtime').previousElementSibling;
-  if(note)note.textContent='一工預設 1,800 元，時薪預設 450 元；可自行調整。未填額外時數視為 0。';
+  if(note)note.textContent='第一組阿文：每班 2,000、每小時 500；第二、三組：每班 1,800、每小時 450。班數留空以 1 班計，時數留空以 0 計。班數、時數皆為每人數量。';
   for(const i of rows){
     const extra=document.createElement('div');
     extra.className='otExtra';
-    extra.innerHTML=field('ob'+i,'一工單價','','numeric','1800')+field('oh'+i,'額外時數','','decimal','0')+field('or'+i,'時薪','','numeric','450');
+    extra.innerHTML=field('os'+i,'班數','','numeric','1')+field('oh'+i,'時數','','decimal','0')+'<div><label>費用</label><strong id="otAmount'+i+'"></strong></div><input type="hidden" id="ob'+i+'"><input type="hidden" id="or'+i+'">';
     $('od'+i).closest('.row').after(extra);
   }
   inputs.push(...ids);
@@ -316,19 +316,56 @@ cloudView();
     if(!valid){errors.push('額外時數請填非負數，最多兩位小數');return 0}
     return Number(v)||0;
   }
+  function label(id,value){
+    const el=document.querySelector('label[for="'+id+'"]');
+    if(el)el.textContent=value;
+  }
+  label('on0','人數（阿文）');label('on1','人數');label('on2','人數');
   const baseCompute=compute;
   compute=function(){
     const d=baseCompute();
     for(const i of rows){
-      const p=d.ot[i], changed=['ob','oh','or'].some(k=>txt(k+i)!=='');
-      const base=txt('ob'+i)===''?1800:n('ob'+i),hours=readHours('oh'+i),rate=txt('or'+i)===''?450:n('or'+i);
-      for(const prefix of ['ob','or'])if(!txt(prefix+i))$(prefix+i).setAttribute('aria-invalid','false');
-      if(!changed){set('oc'+i,p.n?money(p.n*1800):'');continue}
-      if(!p.n)errors.push('加班第 '+(i+1)+' 組請填寫人數');
-      const cost=Math.round(p.n*(base+hours*rate));
+      const p=d.ot[i];
+      const old=book.records[activeKey]?.ot?.[i];
+      const saved=old&&old.n>0?old:null;
+      // 已儲存的第一組若原本不是阿文，仍保留原工資與人數。
+      const awen=i===0&&(!saved||saved.awen===true);
+      const defaultBase=saved?(saved.base??1800):(awen?2000:1800);
+      const defaultRate=saved?(saved.rate??450):(awen?500:450);
+      label('on'+i,i===0?(awen?'人數（阿文）':'原紀錄人數'):'人數');
+      $('ob'+i).placeholder=String(defaultBase);
+      $('or'+i).placeholder=String(defaultRate);
+      $('oh'+i).placeholder='0';
+      const baseText=txt('ob'+i),rateText=txt('or'+i);
+      const base=baseText===''?defaultBase:n('ob'+i);
+      const rate=rateText===''?defaultRate:n('or'+i);
+      const shiftText=txt('os'+i);
+      const shifts=shiftText===''?1:n('os'+i);
+      if(!shiftText)$('os'+i).setAttribute('aria-invalid','false');
+      const hours=readHours('oh'+i);
+      if(!baseText)$('ob'+i).setAttribute('aria-invalid','false');
+      if(!rateText)$('or'+i).setAttribute('aria-invalid','false');
+      // 沒有人數且時數為0，不計費、不要求填人數。
+      if(!p.n){
+        if(hours>0||(shiftText!==''&&shifts>0))errors.push('加班第 '+(i+1)+' 組請填人數');
+        set('oc'+i,'');set('otAmount'+i,'—');
+        continue;
+      }
+      if(awen&&p.n!==1)errors.push('第一組阿文請填 1 人，其他人填第二、三組');
+      // 原先僅有一工1,800元的正式紀錄不必轉成新格式。
+      if(saved&&!extended(saved)&&!baseText&&!rateText&&shifts===1&&hours===0){
+        set('oc'+i,'');set('otAmount'+i,money(p.n*1800));
+        continue;
+      }
+      if(shifts===0&&hours===0)errors.push('加班第 '+(i+1)+' 組請填班數或時數');
+      const cost=Math.round(p.n*(shifts*base+hours*rate));
       if(!Number.isSafeInteger(cost))errors.push('加班費金額超出可計算範圍');
-      Object.assign(p,{base,hours,rate,cost});
-      set('oc'+i,p.n?money(cost):'');
+      Object.assign(p,{base,shifts,hours,rate,cost});
+      if(awen&&p.n===1){
+        p.awen=true;
+        if(p.name&&!p.name.endsWith('（阿文）'))p.name+='（阿文）';
+      }
+      set('oc'+i,'');set('otAmount'+i,money(cost));
     }
     d.otCost=d.ot.reduce((sum,p)=>sum+rowCost(p),0);
     d.spending=d.wages+d.otCost+d.expenseTotal;
@@ -350,7 +387,7 @@ cloudView();
     for(const id of ids)if(fields[id]===undefined)fields[id]='';
     if(!baseCloudRecord(k,{...r,fields}))return false;
     if(!hasExtra(r))return true;
-    return r.ot.every(p=>p&&Number.isSafeInteger(p.n)&&p.n>=0&&(!extended(p)||(Number.isSafeInteger(p.base)&&p.base>=0&&Number.isFinite(p.hours)&&p.hours>=0&&Number.isSafeInteger(p.rate)&&p.rate>=0&&Number.isSafeInteger(p.cost)&&p.cost===Math.round(p.n*(p.base+p.hours*p.rate)))))&&r.ot.reduce((sum,p)=>sum+rowCost(p),0)===r.otCost;
+    return r.ot.every(p=>p&&Number.isSafeInteger(p.n)&&p.n>=0&&(!extended(p)||(Number.isSafeInteger(p.base)&&p.base>=0&&Number.isFinite(p.hours)&&p.hours>=0&&Number.isSafeInteger(p.rate)&&p.rate>=0&&Number.isSafeInteger(p.cost)&&Number.isSafeInteger(p.shifts??1)&&(p.shifts??1)>=0&&p.cost===Math.round(p.n*((p.shifts??1)*p.base+p.hours*p.rate)))))&&r.ot.reduce((sum,p)=>sum+rowCost(p),0)===r.otCost;
   };
   // 保留原本圖片版型，只讓加班卡片顯示實際金額及額外時數。
   const originalDraw=draw;
@@ -364,7 +401,7 @@ cloudView();
     if(d.people)add('今日總人數','',d.people+' 人',cream);
     wages.forEach(v=>add(v.name,`${fmt(v.price)} × ${v.n} 人`,fmt(v.n*v.price),teal));
     if(d.wages)add('工資小計','',fmt(d.wages),teal);
-    ot.forEach(v=>add('加班 '+v.date+(v.hours?'｜+'+v.hours+'小時':''),v.name+' × '+v.n+' 人',fmt(rowCost(v))));
+    ot.forEach(v=>add('加班 '+v.date+(extended(v)?'｜'+(v.shifts??1)+'班 '+v.hours+'時':''),v.name+' × '+v.n+' 人',fmt(rowCost(v))));
     if(ot.length>1)add('加班小計','',fmt(d.otCost));
     expenses.forEach(v=>add(v.type,[v.date,v.name].filter(Boolean).join(' '),fmt(v.n),cream));
     if(d.passes)add('月票',d.passes+' 張 × 1,200',fmt(d.passes*1200),cream);
@@ -385,7 +422,7 @@ cloudView();
     if(d.errors.length)text('資料待確認，暫不可匯出',p,y+bottomH+12,14,'#a1393d',700);
   };
   function lineText(d){
-    return [d.day+' 阿文（日間）',...d.places.filter(x=>x.n).map(x=>x.name+'×'+x.n),...d.workers.filter(x=>x.n).map(x=>x.name+x.n+'人 '+fmt(x.price)+'×'+x.n+'（'+fmt(x.price*x.n)+'）'),...d.ot.filter(x=>x.n).map(x=>x.date+' 加班：'+x.name+'×'+x.n+(extended(x)?' ['+fmt(x.base)+(x.hours?'＋'+x.hours+'小時×'+fmt(x.rate):'')+']':'')+'（'+fmt(rowCost(x))+'）'),...d.expenses.filter(x=>x.n).map(x=>[x.date,x.name,x.type].filter(Boolean).join(' ')+'：'+fmt(x.n)),...(d.passes?['月票：'+fmt(d.passes*1200)]:[]),'今日總人數：'+d.people+'人','合計：'+fmt(d.spending),'────────────','昨日剩餘：'+fmt(d.prev),...(d.received?[d.rd+' 收到：'+fmt(d.received)]:[]),'總剩餘：'+fmt(d.total),d.day+' 匯阿文：'+fmt(d.spending),d.day+' 結餘：'+fmt(d.balance)].join('\n');
+    return [d.day+' 阿文（日間）',...d.places.filter(x=>x.n).map(x=>x.name+'×'+x.n),...d.workers.filter(x=>x.n).map(x=>x.name+x.n+'人 '+fmt(x.price)+'×'+x.n+'（'+fmt(x.price*x.n)+'）'),...d.ot.filter(x=>x.n).map(x=>x.date+' 加班：'+x.name+'×'+x.n+(extended(x)?' ['+fmt(x.base)+'×'+(x.shifts??1)+'班'+(x.hours?'＋'+x.hours+'小時×'+fmt(x.rate):'')+']':'')+'（'+fmt(rowCost(x))+'）'),...d.expenses.filter(x=>x.n).map(x=>[x.date,x.name,x.type].filter(Boolean).join(' ')+'：'+fmt(x.n)),...(d.passes?['月票：'+fmt(d.passes*1200)]:[]),'今日總人數：'+d.people+'人','合計：'+fmt(d.spending),'────────────','昨日剩餘：'+fmt(d.prev),...(d.received?[d.rd+' 收到：'+fmt(d.received)]:[]),'總剩餘：'+fmt(d.total),d.day+' 匯阿文：'+fmt(d.spending),d.day+' 結餘：'+fmt(d.balance)].join('\n');
   }
   async function copy(d,tip){
     try{await navigator.clipboard.writeText(lineText(d));tip.textContent='已複製 LINE 文字。'}
@@ -407,51 +444,7 @@ cloudView();
 </script>
 
 
-<!-- 第一組阿文加班預設；其他兩組及歷史帳務保留 -->
-<script>
-(() => {
-  if (!$('ob0') || $('otAwenConfig')) return;
-  const marker=document.createElement('span');marker.id='otAwenConfig';marker.hidden=true;$('overtime').append(marker);
-  const note=$('overtime').previousElementSibling;
-  if(note)note.textContent='第一組阿文：一工 2,000、時薪 500；第二、三組其他人：一工 1,800、時薪 450。未填人數不計費，舊紀錄保留原費率。';
-  function label(id,value){const el=document.querySelector('label[for="'+id+'"]');if(el)el.textContent=value}
-  label('on1','其他人數');label('on2','其他人數');
-  const previousCompute=compute;
-  compute=function(){
-    const old=book.records[activeKey]?.ot?.[0];
-    const saved=old&&old.n>0?old:null;
-    const awen=!saved||saved.awen===true;
-    const base=saved?(saved.base??1800):2000;
-    const rate=saved?(saved.rate??450):500;
-    const count=Number($('on0').value)||0;
-    label('on0',awen?'阿文（填1）':'原紀錄人數');
-    $('ob0').placeholder=String(base);
-    $('or0').placeholder=String(rate);
-    const b=$('ob0').value,r=$('or0').value;
-    const validAwenCount=!awen||count<=1;
-    const use=count>0&&validAwenCount&&(awen||Object.prototype.hasOwnProperty.call(saved||{},'cost'));
-    try{
-      if(use&&!b.trim())$('ob0').value=String(base);
-      if(use&&!r.trim())$('or0').value=String(rate);
-      const d=previousCompute();
-      if(awen&&count===1&&d.ot[0]){
-        d.ot[0].awen=true;
-        if(d.ot[0].name&&!d.ot[0].name.endsWith('（阿文）'))d.ot[0].name+='（阿文）';
-      }
-      if(!validAwenCount){
-        d.errors=[...new Set([...d.errors,'第一組阿文請填 1 人，其他人請填第二、三組'])];
-        $('mismatch').hidden=false;set('mismatch',d.errors.join('；'));
-      }
-      return d;
-    }finally{$('ob0').value=b;$('or0').value=r}
-  };
-  if(activeKey)refresh();
-})();
-</script>
 
 
-
-
- 
  
 </html>
