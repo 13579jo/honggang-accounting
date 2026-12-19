@@ -282,4 +282,130 @@ cloudView();
   update();
 })();
 </script>
+
+
+
+<!-- 加班明細升級：只增加一工單價、額外時數、時薪 -->
+<script>
+(() => {
+  'use strict';
+  if ($('ob0') || typeof compute!=='function' || typeof cloudRecord!=='function') return;
+  if ($('nightShift')) {
+    set('cloudMessage','已安裝上一版晚班框架。請先保留帳務，聯絡管理者確認後再更新。');
+    return;
+  }
+  const rows=[0,1,2], ids=rows.flatMap(i=>['ob'+i,'oh'+i,'or'+i]);
+  const style=document.createElement('style');
+  style.textContent='#overtime .otExtra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:4px 0}#overtime .otExtra label{font-size:12px}#overtime .otExtra input{padding:8px 6px}#overtime .otExtra+ .quiet{margin-bottom:10px}';
+  document.head.append(style);
+  const note=$('overtime').previousElementSibling;
+  if(note)note.textContent='一工預設 1,800 元，時薪預設 450 元；可自行調整。未填額外時數視為 0。';
+  for(const i of rows){
+    const extra=document.createElement('div');
+    extra.className='otExtra';
+    extra.innerHTML=field('ob'+i,'一工單價','','numeric','1800')+field('oh'+i,'額外時數','','decimal','0')+field('or'+i,'時薪','','numeric','450');
+    $('od'+i).closest('.row').after(extra);
+  }
+  inputs.push(...ids);
+  const extended=p=>p && Object.prototype.hasOwnProperty.call(p,'cost');
+  const rowCost=p=>extended(p)?p.cost:p.n*1800;
+  const hasExtra=d=>Array.isArray(d?.ot)&&d.ot.some(extended);
+  function readHours(id){
+    const v=txt(id),valid=!v||(/^\d+(\.\d{1,2})?$/.test(v)&&Number(v)<=1000000);
+    $(id).setAttribute('aria-invalid',String(!valid));
+    if(!valid){errors.push('額外時數請填非負數，最多兩位小數');return 0}
+    return Number(v)||0;
+  }
+  const baseCompute=compute;
+  compute=function(){
+    const d=baseCompute();
+    for(const i of rows){
+      const p=d.ot[i], changed=['ob','oh','or'].some(k=>txt(k+i)!=='');
+      const base=txt('ob'+i)===''?1800:n('ob'+i),hours=readHours('oh'+i),rate=txt('or'+i)===''?450:n('or'+i);
+      for(const prefix of ['ob','or'])if(!txt(prefix+i))$(prefix+i).setAttribute('aria-invalid','false');
+      if(!changed){set('oc'+i,p.n?money(p.n*1800):'');continue}
+      if(!p.n)errors.push('加班第 '+(i+1)+' 組請填寫人數');
+      const cost=Math.round(p.n*(base+hours*rate));
+      if(!Number.isSafeInteger(cost))errors.push('加班費金額超出可計算範圍');
+      Object.assign(p,{base,hours,rate,cost});
+      set('oc'+i,p.n?money(cost):'');
+    }
+    d.otCost=d.ot.reduce((sum,p)=>sum+rowCost(p),0);
+    d.spending=d.wages+d.otCost+d.expenseTotal;
+    d.balance=d.total-d.spending;
+    if(![d.otCost,d.spending,d.balance].every(Number.isSafeInteger))errors.push('總金額超出可計算範圍');
+    d.errors=[...new Set(errors)];
+    set('otCost',money(d.otCost));set('spending',money(d.spending));
+    set('settleSpending','− '+money(d.spending));set('balance',money(d.balance));
+    $('balance').style.color=d.balance<0?'#a63e42':'#23634d';
+    $('mismatch').hidden=!d.errors.length;set('mismatch',d.errors.join('；'));
+    put('summary',[['工資',d.wages],['加班費',d.otCost],['其他費用',d.expenseTotal]].filter(([l,v])=>v||l==='工資').map(([l,v])=>`<div class="row"><span>${l}</span><strong style="text-align:right">${money(v)}</strong></div>`).join(''));
+    return d;
+  };
+  // 舊紀錄沒有新增欄位，驗證時才補空值，不改寫原始資料。
+  const baseCloudRecord=cloudRecord;
+  cloudRecord=function(k,r){
+    if(!r?.fields)return false;
+    const fields={...r.fields};
+    for(const id of ids)if(fields[id]===undefined)fields[id]='';
+    if(!baseCloudRecord(k,{...r,fields}))return false;
+    if(!hasExtra(r))return true;
+    return r.ot.every(p=>p&&Number.isSafeInteger(p.n)&&p.n>=0&&(!extended(p)||(Number.isSafeInteger(p.base)&&p.base>=0&&Number.isFinite(p.hours)&&p.hours>=0&&Number.isSafeInteger(p.rate)&&p.rate>=0&&Number.isSafeInteger(p.cost)&&p.cost===Math.round(p.n*(p.base+p.hours*p.rate)))))&&r.ot.reduce((sum,p)=>sum+rowCost(p),0)===r.otCost;
+  };
+  // 保留原本圖片版型，只讓加班卡片顯示實際金額及額外時數。
+  const originalDraw=draw;
+  draw=function(d){
+    if(!hasExtra(d))return originalDraw(d);
+    const W=540,p=10,g=6,T=W-2*p,cw=(T-g)/2,fw=(T-2*g)/3;
+    const dispatch=d.places.filter(v=>v.n),wages=d.workers.filter(v=>v.n),ot=d.ot.filter(v=>v.n),expenses=d.expenses.filter(v=>v.n);
+    const cards=[],navy='#193955',blue='#e9f1f8',teal='#e5f2ec',cream='#fff0c9',ink='#20384b';
+    const add=(label,detail,value,bg=blue)=>cards.push({label,detail,value,bg});
+    dispatch.forEach(v=>add('工作地點',v.name||'未填地點',v.n+' 人'));
+    if(d.people)add('今日總人數','',d.people+' 人',cream);
+    wages.forEach(v=>add(v.name,`${fmt(v.price)} × ${v.n} 人`,fmt(v.n*v.price),teal));
+    if(d.wages)add('工資小計','',fmt(d.wages),teal);
+    ot.forEach(v=>add('加班 '+v.date+(v.hours?'｜+'+v.hours+'小時':''),v.name+' × '+v.n+' 人',fmt(rowCost(v))));
+    if(ot.length>1)add('加班小計','',fmt(d.otCost));
+    expenses.forEach(v=>add(v.type,[v.date,v.name].filter(Boolean).join(' '),fmt(v.n),cream));
+    if(d.passes)add('月票',d.passes+' 張 × 1,200',fmt(d.passes*1200),cream);
+    const cardH=57,headerH=54,fundH=73,bottomH=96;
+    const H=headerH+g+fundH+g+Math.ceil(cards.length/2)*(cardH+g)+bottomH+p+(d.errors.length?22:0);
+    const canvas=$('report');canvas.width=W*2;canvas.height=H*2;const c=canvas.getContext('2d');c.scale(2,2);
+    function rect(x,y,w,h,color,border){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,5);c.fill();if(border){c.strokeStyle=border;c.lineWidth=1;c.stroke()}}
+    function text(v,x,y,size=18,col=ink,weight=500,align='left',max=999){c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';let s=String(v);do{c.font=`${weight} ${size}px "Noto Sans CJK TC", "Microsoft JhengHei", system-ui, sans-serif`;if(c.measureText(s).width<=max||size<=11)break;size--}while(true);c.fillText(s,x,y,max)}
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle=navy;c.fillRect(0,0,W,headerH);
+    text('阿文團隊｜每日派工統計表',p,17,21,'#fff',700,'left',T-2);text(d.year+'/'+d.day+'　阿文（日間）',p,39,17,'#e5edf5',500);text('家家填寫',W-p,39,15,'#f2dca5',600,'right');
+    let y=headerH+g;
+    [['昨日結餘',d.prev,blue],['今日收款',d.received,teal],['總剩餘',d.total,cream]].forEach(([label,value,bg],i)=>{let x=p+i*(fw+g);rect(x,y,fw,fundH,bg,'#c3d2dd');text(label,x+fw/2,y+17,16,ink,700,'center',fw-10);text(i===1&&!value?'—':fmt(value),x+fw/2,y+46,28,navy,750,'center',fw-12)});
+    y+=fundH+g;
+    cards.forEach((v,i)=>{let x=p+(i%2)*(cw+g),yy=y+Math.floor(i/2)*(cardH+g);rect(x,yy,cw,cardH,v.bg,'#c3d2dd');text(v.label,x+8,yy+14,17,ink,700,'left',cw-16);if(v.detail){text(v.detail,x+8,yy+39,17,ink,500,'left',cw*.52-10);const detailW=Math.min(c.measureText(v.detail).width,cw*.52-10);const valueX=x+8+detailW+12;text(v.value,valueX,yy+39,25,navy,750,'left',x+cw-8-valueX)}else{text(v.value,x+8,yy+39,28,navy,750,'left',cw-16)}});
+    y+=Math.ceil(cards.length/2)*(cardH+g);
+    rect(p,y,cw,bottomH,navy);text('今日總支出',p+cw/2,y+24,19,'#fff',700,'center',cw-12);text(fmt(d.spending),p+cw/2,y+61,34,'#fff',750,'center',cw-16);
+    const x=p+cw+g;rect(x,y,cw,bottomH,d.balance<0?'#a1393d':'#22634c');text('今日結餘',x+cw/2,y+22,22,'#fff',700,'center',cw-12);text(fmt(d.balance),x+cw/2,y+62,47,'#fff',800,'center',cw-16);
+    if(d.errors.length)text('資料待確認，暫不可匯出',p,y+bottomH+12,14,'#a1393d',700);
+  };
+  function lineText(d){
+    return [d.day+' 阿文（日間）',...d.places.filter(x=>x.n).map(x=>x.name+'×'+x.n),...d.workers.filter(x=>x.n).map(x=>x.name+x.n+'人 '+fmt(x.price)+'×'+x.n+'（'+fmt(x.price*x.n)+'）'),...d.ot.filter(x=>x.n).map(x=>x.date+' 加班：'+x.name+'×'+x.n+(extended(x)?' ['+fmt(x.base)+(x.hours?'＋'+x.hours+'小時×'+fmt(x.rate):'')+']':'')+'（'+fmt(rowCost(x))+'）'),...d.expenses.filter(x=>x.n).map(x=>[x.date,x.name,x.type].filter(Boolean).join(' ')+'：'+fmt(x.n)),...(d.passes?['月票：'+fmt(d.passes*1200)]:[]),'今日總人數：'+d.people+'人','合計：'+fmt(d.spending),'────────────','昨日剩餘：'+fmt(d.prev),...(d.received?[d.rd+' 收到：'+fmt(d.received)]:[]),'總剩餘：'+fmt(d.total),d.day+' 匯阿文：'+fmt(d.spending),d.day+' 結餘：'+fmt(d.balance)].join('\n');
+  }
+  async function copy(d,tip){
+    try{await navigator.clipboard.writeText(lineText(d));tip.textContent='已複製 LINE 文字。'}
+    catch{const a=document.createElement('textarea');a.value=lineText(d);a.readOnly=true;a.rows=10;a.style.width='100%';tip.replaceChildren('請長按下方文字全選並複製。',a);a.focus();a.select();try{if(document.execCommand('copy'))tip.textContent='已複製 LINE 文字。'}catch{}}
+  }
+  const adminCopy=$('copyLine')?.onclick;
+  if(adminCopy)$('copyLine').onclick=function(e){if(!state||!hasExtra(state))return adminCopy.call(this,e);if(cloudRole==='admin'&&!cloudBusy&&!state.errors.length&&canExport())return copy(state,$('status'))};
+  const accountantCopy=$('accountantLINE')?.onclick;
+  if(accountantCopy)$('accountantLINE').onclick=function(e){
+    if(cloudRole!=='accountant'||cloudBusy||this.disabled||$('accountantOnlyView').hidden||$('report').hidden)return;
+    const d=remoteRecords.find(x=>x.date===$('accountantDate').value)?.record;
+    if(!hasExtra(d))return accountantCopy.call(this,e);
+    if(!d.errors?.length)return copy(d,$('accountantExportStatus'));
+  };
+  // 原本的歷史、草稿、結餘及雲端同步功能繼續使用。
+  if(activeKey)load(activeKey);
+  cloudView();
+})();
+</script>
+
+
+ 
 </html>
