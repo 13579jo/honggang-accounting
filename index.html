@@ -563,6 +563,152 @@ cloudView();
 
 
 
+<!-- LINE 複製排版專用補丁：不修改帳務計算、儲存及雲端同步 -->
+<script>
+(() => {
+  'use strict';
+  const $line = id => document.getElementById(id);
+  const number = v => Number(v || 0).toLocaleString('en-US');
+  const bar = '────────────';
+  const amount = x => Number.isFinite(Number(x)) ? Number(x) : 0;
+  const dateIfDifferent = (date, day) => date && date !== day ? date + ' ' : '';
+
+  function formatLine(d) {
+    const lines = [d.day + ' 阿文（日間）', bar];
+    const places = (d.places || []).filter(x => amount(x.n));
+    const workers = (d.workers || []).filter(x => amount(x.n));
+    const ot = (d.ot || []).filter(x => amount(x.n));
+    const expenses = (d.expenses || []).filter(x => amount(x.n));
+
+    places.forEach(x => lines.push(x.name + '×' + x.n));
+
+    workers.forEach(x =>
+      lines.push(x.name + x.n + '人：' + number(x.n * x.price))
+    );
+
+    lines.push('日間小計：' + number(d.wages), bar);
+
+    if (ot.length) {
+      lines.push('加班');
+      ot.forEach(x => {
+        const cost = Number.isFinite(Number(x.cost))
+          ? Number(x.cost)
+          : x.n * 1800;
+        const info = x.shifts != null || x.hours != null
+          ? '（' + (x.shifts ?? 1) + '班' +
+            (amount(x.hours) ? '＋' + x.hours + '小時' : '') + '）'
+          : '';
+        lines.push(
+          dateIfDifferent(x.date, d.day) +
+          x.name + ' ' + x.n + '人' + info + '：' + number(cost)
+        );
+      });
+      lines.push('加班小計：' + number(d.otCost), bar);
+    }
+
+    if (expenses.length || amount(d.passes)) {
+      expenses.forEach(x =>
+        lines.push(
+          dateIfDifferent(x.date, d.day) +
+          [x.name, x.type].filter(Boolean).join(' ') +
+          '：' + number(x.n)
+        )
+      );
+
+      if (amount(d.passes)) {
+        lines.push(
+          '月票 ' + d.passes + '張：' + number(d.passes * 1200)
+        );
+      }
+
+      lines.push('支出小計：' + number(d.expenseTotal), bar);
+    }
+
+    lines.push(
+      '今日總人數：' + number(d.people) + '人',
+      '合計：' + number(d.spending),
+      bar,
+      '昨日總剩餘：' + number(d.prev)
+    );
+
+    if (amount(d.received)) {
+      lines.push(
+        dateIfDifferent(d.rd, d.day) +
+        '收到：' + number(d.received)
+      );
+      lines.push('總剩餘：' + number(d.total));
+    }
+
+    lines.push(
+      '匯阿文：' + number(d.spending),
+      '結餘：' + number(d.balance)
+    );
+
+    return lines.join('\n');
+  }
+
+  async function copy(text, target) {
+    try {
+      await navigator.clipboard.writeText(text);
+      target.textContent = '已複製 LINE 文字。';
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.readOnly = true;
+      area.rows = 12;
+      area.style.width = '100%';
+      target.replaceChildren('請長按下方文字全選複製：', area);
+      area.focus();
+      area.select();
+      try {
+        if (document.execCommand('copy')) {
+          target.textContent = '已複製 LINE 文字。';
+        }
+      } catch {}
+    }
+  }
+
+  const admin = $line('copyLine');
+
+  if (admin) admin.onclick = () => {
+    if (
+      typeof state === 'undefined' ||
+      !state ||
+      state.errors?.length ||
+      cloudRole !== 'admin' ||
+      cloudBusy ||
+      cloudBlocked ||
+      !canExport()
+    ) return;
+
+    return copy(formatLine(state), $line('status'));
+  };
+
+  const accountant = $line('accountantLINE');
+
+  if (accountant) accountant.onclick = () => {
+    if (
+      cloudRole !== 'accountant' ||
+      cloudBusy ||
+      accountant.disabled ||
+      $line('accountantOnlyView')?.hidden ||
+      $line('report')?.hidden
+    ) return;
+
+    const d = remoteRecords.find(
+      x => x.date === $line('accountantDate').value
+    )?.record;
+
+    if (!d || d.errors?.length) return;
+
+    return copy(
+      formatLine(d),
+      $line('accountantExportStatus')
+    );
+  };
+})();
+</script>
+
 
  
  
